@@ -1,0 +1,41 @@
+{
+  "issues": [
+    {
+      "key": "L3-101",
+      "fields": {
+        "summary": "Payment gateway timeouts",
+        "issuetype": {"name": "Incident"},
+        "priority": {"name": "Highest"},
+        "status": {"name": "Resolved", "statusCategory": {"key": "done"}},
+        "created": "2026-11-23T09:15:00.000+0530",
+        "resolutiondate": "2026-11-23T11:40:00.000+0530",
+        "assignee": {"displayName": "Engineer A"},
+        "labels": ["payments"]
+      },
+      "changelog": {
+        "histories": [
+          {"created": "2026-11-23T09:25:00.000+0530", "items": [{"field": "status", "fromString": "To Do", "toString": "In Progress"}]},
+          {"created": "2026-11-23T11:40:00.000+0530", "items": [{"field": "status", "fromString": "In Progress", "toString": "Resolved"}]}
+        ]
+      }
+    },
+    {
+      "key": "L3-102",
+      "fields": {
+        "summary": "Report export fails for large datasets",
+        "issuetype": {"name": "Bug"},
+        "priority": {"name": "Medium"},
+        "status": {"name": "Blocked", "statusCategory": {"key": "indeterminate"}},
+        "created": "2026-11-24T14:00:00.000+0530",
+        "resolutiondate": null,
+        "assignee": null,
+        "labels": ["production", "reports"]
+      },
+      "changelog": {
+        "histories": [
+          {"created": "2026-11-24T15:30:00.000+0530", "items": [{"field": "status", "fromString": "To Do", "toString": "Blocked"}]}
+        ]
+      }
+    }
+  ]
+}

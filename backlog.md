@@ -55,14 +55,14 @@ Each is blocked on confirmation from the manager; the backlog proceeds with the 
 
 ### 2.2 Metrics engine
 - [ ] C-10 — Reporting window calculation in IST: Monday 00:00 → Friday 18:00, end clipped to run time, previous week shifted by 7 days, `--as-of` support · P1 · M · S-06
-- [ ] C-11 — Business-hours and 24x7 elapsed-time calculator, with pausable intervals (Waiting for customer), per config · P1 · L · C-10, Q-03, Q-04
+- [x] C-11 — Business-hours and 24x7 elapsed-time calculator, with pausable intervals (Waiting for customer), per config · P1 · L · C-10, Q-03, Q-04
 - [ ] C-12 — Incident metrics: reported, addressed, fixed, backlog (start and end of window), reopened · P1 · M · C-05, C-10
 - [ ] C-13 — MTTA and MTTR · P1 · S · C-12, C-11
 - [ ] C-14 — By-priority breakdown (reported, addressed, fixed, open, MTTR for P1–P4) · P1 · S · C-12, C-13
 - [ ] C-15 — Aging buckets for open incidents (0–2, 3–7, 8–14, 15+ days) · P1 · S · C-12
-- [ ] C-16 — Response SLA: met / breached / still-in-target (excluded) per spec §5.3 · P1 · M · C-11, C-12
-- [ ] C-17 — Resolution SLA: resolved in window plus open past target; compliance % per priority and overall · P1 · M · C-16
-- [ ] C-18 — At-risk incidents (≥ 80% of resolution target used) and breach list (key, priority, type, summary, actual vs target, state) · P1 · S · C-17
+- [x] C-16 — Response SLA: met / breached / still-in-target (excluded) per spec §5.3 · P1 · M · C-11, C-12
+- [x] C-17 — Resolution SLA: resolved in window plus open past target; compliance % per priority and overall · P1 · M · C-16
+- [x] C-18 — At-risk incidents (≥ 80% of resolution target used) and breach list (key, priority, type, summary, actual vs target, state) · P1 · S · C-17
 - [ ] C-19 — Problem and Service Request counts (reported, closed/fixed, open problems) · P2 · S · C-05, C-10
 - [ ] C-20 — Week-over-week trend: each metric for this week and last week with change · P1 · M · C-12–C-17
 - [ ] C-21 — Sprint metrics: planned, added mid-sprint, completed, remaining, completion %, expected %, pace (Ahead / On track / Behind, ±10 pts), blocked items · P1 · M · C-07, C-10
@@ -125,8 +125,8 @@ Each is blocked on confirmation from the manager; the backlog proceeds with the 
 ### Unit tests (written with each feature; listed here as completion criteria)
 - [x] T-01 — Jira client pagination, retry, auth error; mock loader; config errors · P1 · M · C-01–C-03
 - [ ] T-02 — Window maths: normal week, run before Friday 18:00 (clipped end), `--as-of`, month/year boundaries, previous-week shift · P1 · M · C-10
-- [ ] T-03 — Business-hours elapsed time: within a day, across weekend, across multiple days, paused intervals, 24x7 clock · P1 · M · C-11
-- [ ] T-04 — SLA: met, breached, still-pending, unacknowledged past target, at-risk boundary (79% / 80%), all four priorities · P1 · M · C-16–C-18
+- [x] T-03 — Business-hours elapsed time: within a day, across weekend, across multiple days, paused intervals, 24x7 clock · P1 · M · C-11
+- [x] T-04 — SLA: met, breached, still-pending, unacknowledged past target, at-risk boundary (79% / 80%), all four priorities · P1 · M · C-16–C-18
 - [ ] T-05 — Aging bucket boundaries (2/3, 7/8, 14/15 days) and trend/change calculation · P1 · S · C-15, C-20
 - [ ] T-06 — RAG thresholds at each boundary, overall = worst, config overrides · P1 · S · C-24
 - [ ] T-07 — Sprint metrics and pace tolerance boundaries · P1 · S · C-21
@@ -170,4 +170,4 @@ Each is blocked on confirmation from the manager; the backlog proceeds with the 
 
 ## Progress snapshot
 
-Already done: S-01, S-02, S-05, C-01, C-02, C-03, T-01 (initial data-fetching module in `project-jira-automation/status_report/`).
+Already done: S-01, S-02, S-05, C-01, C-02, C-03, C-11, C-16, C-17, C-18, T-01, T-03, T-04 (data fetching in `status_report/`, SLA calculation in `status_report/sla.py`).
