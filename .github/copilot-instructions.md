@@ -21,6 +21,6 @@
 - Never log or print API tokens.
 
 ## Reports and documentation
-- Weekly status reports follow `instructions/create-status-report.agent.md`: Markdown, bullet points only, 20 lines maximum, professional tone, no filler words.
+- Weekly status reports follow `instructions/create-status-report.agent.md`: Markdown, one table per section, 40 lines maximum, professional tone, no filler words, evidence cited for every row.
 - Keep `reports/TODO.md` and `backlog.md` checkboxes current when work is completed.
 - Windows environment: use PowerShell and backslash paths in commands.
