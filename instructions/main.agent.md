@@ -10,7 +10,7 @@ Each entry below is an instruction file with a one-line description. Optional su
 - [`./instructions/creating-instructions.agent.md`](./creating-instructions.agent.md) — create, update and register instructions, skills and IDE wrappers.
   + Keywords: create instruction, update instruction, add instruction, instruction catalog, prompt file, wrapper, skill, bootstrap
   + Target: `instructions/**/*.agent.md`, `.github/prompts/*.prompt.md`
-- [`./instructions/create-status-report.agent.md`](./create-status-report.agent.md) — generate a weekly status report in Markdown (tables only, max 40 lines, optional SLA summary).
+- [`./instructions/create-status-report.agent.md`](./create-status-report.agent.md) — generate a weekly status report in Markdown (tables only, overall RAG status, optional incident, SLA, sprint and RAID sections, max 40–80 lines).
   + Keywords: status report, weekly report, weekly status, accomplishments, blockers, next week
   + Target: `reports/*-status.md`
   + Exceptions: the Jira-based L3 report generator is specified in `project_spec.md`, not here.
