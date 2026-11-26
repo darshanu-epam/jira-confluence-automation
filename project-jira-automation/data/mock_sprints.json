@@ -1,0 +1,26 @@
+{
+  "sprints": [
+    {"id": 41, "name": "Sprint 41", "state": "closed", "startDate": "2026-10-05T04:00:00.000Z", "endDate": "2026-10-16T12:30:00.000Z", "completeDate": "2026-10-16T12:45:00.000Z"},
+    {"id": 42, "name": "Sprint 42", "state": "closed", "startDate": "2026-10-19T04:00:00.000Z", "endDate": "2026-10-30T12:30:00.000Z", "completeDate": "2026-10-30T12:50:00.000Z"},
+    {"id": 43, "name": "Sprint 43", "state": "closed", "startDate": "2026-11-02T04:00:00.000Z", "endDate": "2026-11-13T12:30:00.000Z", "completeDate": "2026-11-13T12:40:00.000Z"},
+    {"id": 44, "name": "Sprint 44", "state": "active", "startDate": "2026-11-16T04:00:00.000Z", "endDate": "2026-11-27T12:30:00.000Z", "goal": "Complete authentication features"},
+    {"id": 45, "name": "Sprint 45", "state": "future"}
+  ],
+  "issues": {
+    "42": [
+      {"key": "L3-201", "fields": {"summary": "Rotate service credentials", "status": {"name": "Done"}, "assignee": {"displayName": "Engineer A"}, "customfield_10016": 3, "duedate": "2026-10-28"}},
+      {"key": "L3-202", "fields": {"summary": "Fix export timeout", "status": {"name": "Done"}, "assignee": {"displayName": "Engineer B"}, "customfield_10016": 5, "duedate": null}}
+    ],
+    "43": [
+      {"key": "L3-211", "fields": {"summary": "Add audit logging", "status": {"name": "Done"}, "assignee": {"displayName": "Engineer A"}, "customfield_10016": 8, "duedate": "2026-11-12"}},
+      {"key": "L3-212", "fields": {"summary": "Upgrade database driver", "status": {"name": "In Progress"}, "assignee": {"displayName": "Engineer C"}, "customfield_10016": 5, "duedate": "2026-11-13"}},
+      {"key": "L3-213", "fields": {"summary": "Document runbook", "status": {"name": "Done"}, "assignee": null, "customfield_10016": null, "duedate": null}}
+    ],
+    "44": [
+      {"key": "L3-221", "fields": {"summary": "User credentials", "status": {"name": "Done"}, "assignee": {"displayName": "Engineer A"}, "customfield_10016": 5, "duedate": "2026-11-20"}},
+      {"key": "L3-222", "fields": {"summary": "User authentication", "status": {"name": "In Progress"}, "assignee": {"displayName": "Engineer B"}, "customfield_10016": 8, "duedate": "2026-11-25"}},
+      {"key": "L3-223", "fields": {"summary": "Authentication result | handling", "status": {"name": "To Do"}, "assignee": {"displayName": "Engineer C"}, "customfield_10016": 3, "duedate": null}},
+      {"key": "L3-224", "fields": {"summary": "Encryption integration", "status": {"name": "Blocked"}, "assignee": null, "customfield_10016": 13, "duedate": "2026-11-26"}}
+    ]
+  }
+}

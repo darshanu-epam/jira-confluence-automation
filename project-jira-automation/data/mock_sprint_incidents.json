@@ -1,0 +1,38 @@
+{
+  "sprint": {"id": 44, "name": "Sprint 44", "state": "active", "startDate": "2026-11-16T04:00:00.000Z", "endDate": "2026-11-27T12:30:00.000Z"},
+  "issues": [
+    {"key": "L3-301", "fields": {"summary": "Checkout fails for saved cards", "issuetype": {"name": "Bug"}, "priority": {"name": "High"}, "status": {"name": "Resolved", "statusCategory": {"key": "done"}}, "created": "2026-11-10T10:00:00.000+0530", "resolutiondate": "2026-11-17T15:00:00.000+0530", "assignee": {"displayName": "Engineer A"}, "labels": ["production"]},
+     "changelog": {"histories": [
+       {"created": "2026-11-11T09:30:00.000+0530", "items": [{"field": "status", "fromString": "To Do", "toString": "In Progress"}]},
+       {"created": "2026-11-17T15:00:00.000+0530", "items": [{"field": "status", "fromString": "In Progress", "toString": "Resolved"}]}]}},
+    {"key": "L3-302", "fields": {"summary": "Duplicate invoices generated", "issuetype": {"name": "Bug"}, "priority": {"name": "Highest"}, "status": {"name": "In Progress", "statusCategory": {"key": "indeterminate"}}, "created": "2026-11-17T10:00:00.000+0530", "resolutiondate": null, "assignee": {"displayName": "Engineer B"}, "labels": ["production"]},
+     "changelog": {"histories": [
+       {"created": "2026-11-17T11:00:00.000+0530", "items": [{"field": "status", "fromString": "To Do", "toString": "In Progress"}]},
+       {"created": "2026-11-18T14:00:00.000+0530", "items": [{"field": "status", "fromString": "In Progress", "toString": "Resolved"}]},
+       {"created": "2026-11-19T10:00:00.000+0530", "items": [{"field": "status", "fromString": "Resolved", "toString": "In Progress"}]}]}},
+    {"key": "L3-303", "fields": {"summary": "Session timeout too short", "issuetype": {"name": "Bug"}, "priority": {"name": "Medium"}, "status": {"name": "To Do", "statusCategory": {"key": "new"}}, "created": "2026-11-23T09:30:00.000+0530", "resolutiondate": null, "assignee": null, "labels": ["production"]},
+     "changelog": {"histories": []}},
+    {"key": "L3-304", "fields": {"summary": "Wrong tax rounding", "issuetype": {"name": "Bug"}, "priority": {"name": "Low"}, "status": {"name": "Closed", "statusCategory": {"key": "done"}}, "created": "2026-11-05T11:00:00.000+0530", "resolutiondate": "2026-11-12T16:00:00.000+0530", "assignee": {"displayName": "Engineer A"}, "labels": ["production"]},
+     "changelog": {"histories": [
+       {"created": "2026-11-06T09:30:00.000+0530", "items": [{"field": "status", "fromString": "To Do", "toString": "In Progress"}]},
+       {"created": "2026-11-12T16:00:00.000+0530", "items": [{"field": "status", "fromString": "In Progress", "toString": "Closed"}]}]}},
+    {"key": "L3-305", "fields": {"summary": "Planned UI defect", "issuetype": {"name": "Bug"}, "priority": {"name": "Low"}, "status": {"name": "To Do", "statusCategory": {"key": "new"}}, "created": "2026-11-18T09:30:00.000+0530", "resolutiondate": null, "assignee": null, "labels": []},
+     "changelog": {"histories": []}},
+    {"key": "L3-311", "fields": {"summary": "Recurring gateway timeouts", "issuetype": {"name": "Problem"}, "priority": {"name": "High"}, "status": {"name": "In Progress", "statusCategory": {"key": "indeterminate"}}, "created": "2026-11-18T09:45:00.000+0530", "resolutiondate": null, "assignee": {"displayName": "Engineer C"}, "labels": []},
+     "changelog": {"histories": [
+       {"created": "2026-11-19T10:00:00.000+0530", "items": [{"field": "status", "fromString": "To Do", "toString": "In Progress"}]}]}},
+    {"key": "L3-312", "fields": {"summary": "Memory growth in batch worker", "issuetype": {"name": "Problem"}, "priority": {"name": "Medium"}, "status": {"name": "Closed", "statusCategory": {"key": "done"}}, "created": "2026-11-12T10:00:00.000+0530", "resolutiondate": "2026-11-24T12:00:00.000+0530", "assignee": {"displayName": "Engineer B"}, "labels": []},
+     "changelog": {"histories": [
+       {"created": "2026-11-13T09:30:00.000+0530", "items": [{"field": "status", "fromString": "To Do", "toString": "In Progress"}]},
+       {"created": "2026-11-24T12:00:00.000+0530", "items": [{"field": "status", "fromString": "In Progress", "toString": "Closed"}]}]}},
+    {"key": "L3-313", "fields": {"summary": "Intermittent login failures", "issuetype": {"name": "Problem"}, "priority": {"name": "High"}, "status": {"name": "Blocked", "statusCategory": {"key": "indeterminate"}}, "created": "2026-11-20T09:30:00.000+0530", "resolutiondate": null, "assignee": null, "labels": []},
+     "changelog": {"histories": [
+       {"created": "2026-11-20T15:00:00.000+0530", "items": [{"field": "status", "fromString": "To Do", "toString": "Blocked"}]}]}},
+    {"key": "L3-314", "fields": {"summary": "Add audit logging", "issuetype": {"name": "Task"}, "priority": {"name": "Medium"}, "status": {"name": "To Do", "statusCategory": {"key": "new"}}, "created": "2026-11-16T09:30:00.000+0530", "resolutiondate": null, "assignee": null, "labels": []},
+     "changelog": {"histories": []}},
+    {"key": "L3-315", "fields": {"summary": "Service unavailable", "issuetype": {"name": "Incident"}, "priority": {"name": "Highest"}, "status": {"name": "Resolved", "statusCategory": {"key": "done"}}, "created": "2026-11-17T09:30:00.000+0530", "resolutiondate": "2026-11-17T11:00:00.000+0530", "assignee": null, "labels": []},
+     "changelog": {"histories": [
+       {"created": "2026-11-17T09:40:00.000+0530", "items": [{"field": "status", "fromString": "To Do", "toString": "In Progress"}]},
+       {"created": "2026-11-17T11:00:00.000+0530", "items": [{"field": "status", "fromString": "In Progress", "toString": "Resolved"}]}]}}
+  ]
+}

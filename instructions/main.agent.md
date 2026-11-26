@@ -18,3 +18,19 @@ Each entry below is an instruction file with a one-line description. Optional su
   + Keywords: SLA, SLA calculation, compliance, breach, at risk, response time, resolution time, business hours
   + Target: `project-jira-automation/status_report/**/*.py`, `project-jira-automation/tests/**/*.py`
   + Exceptions: window and business-hours maths are tasks `C-10`, `C-11` in `backlog.md`; this instruction uses their results.
+- [`./instructions/calculate-compound-interest.agent.md`](./calculate-compound-interest.agent.md) — calculate compound interest, final amount and interest earned with `tools/compound_interest.py`.
+  + Keywords: compound interest, final amount, interest earned, future value, principal, annual rate, compounding
+  + Target: `tools/compound_interest.py`
+  + Exceptions: not for simple interest, loan amortisation, recurring deposits or variable rates.
+- [`./instructions/retrieve-sprint-stats.agent.md`](./retrieve-sprint-stats.agent.md) — retrieve the active sprint and last 2 closed sprints with issues, story points, status, proposed end date and assignee using `tools/retrieve-sprint-stats.py`.
+  + Keywords: sprint, sprint stats, sprint status, story points, sprint issues, active sprint, closed sprints, board
+  + Target: `tools/retrieve-sprint-stats.py`
+  + Exceptions: not for incident or SLA data (use `calculate-sla.agent.md`); needs a board ID or `--mock`.
+- [`./instructions/calculate-incident-metrics.agent.md`](./calculate-incident-metrics.agent.md) — calculate reported, addressed, fixed, backlog and reopened counts with percentages for production defects and problems in the active sprint using `tools/calculate-incident-metrics.py`.
+  + Keywords: incident metrics, incident statistics, production defects, problems, reported, addressed, fixed, backlog, reopened
+  + Target: `tools/calculate-incident-metrics.py`
+  + Exceptions: not for SLA results (use `calculate-sla.agent.md`), past sprints, MTTA or MTTR; needs a board ID or `--mock`.
+- [`./instructions/calculate-sprint-metrics.agent.md`](./calculate-sprint-metrics.agent.md) — calculate planned, added, completed and remaining points, completion %, expected %, pace and blocked items for the active sprint using `tools/calculate-sprint-metrics.py`.
+  + Keywords: sprint metrics, sprint progress, completion, expected, pace, ahead, behind, on track, planned, added mid-sprint, blocked items
+  + Target: `tools/calculate-sprint-metrics.py`
+  + Exceptions: not for incident counts (use `calculate-incident-metrics.agent.md`), past sprints or velocity; needs a board ID or `--mock`.

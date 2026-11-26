@@ -57,6 +57,10 @@ class JiraClient:
             raise JiraError(f"Jira request failed: HTTP {response.status_code}: {response.text[:300]}")
         return response.json()
 
+    def get(self, path: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+        """GET a Jira REST path (for example an Agile API endpoint) and return the parsed JSON."""
+        return self._request("GET", path, params=params)
+
     def search_issues(self, jql: str, fields: list[str] | None = None, expand_changelog: bool = False,
                       page_size: int = 100) -> Iterator[dict[str, Any]]:
         """Yield every issue matching the JQL, following nextPageToken pagination."""
