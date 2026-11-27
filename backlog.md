@@ -20,11 +20,11 @@ Source: [project_spec.md](./project_spec.md) (Draft v1.0). Code lives in `projec
 ### Project scaffolding
 - [x] S-01 — Create project folder structure (`status_report/`, `tests/`, `data/`, `scripts/`) · P1 · S · none · custom skill
 - [x] S-02 — Create `.venv`, install `requests` and `pytest`, add `requirements.txt` · P1 · S · S-01 · custom skill
-- [ ] S-03 — Add remaining dependencies to `requirements.txt`: `python-pptx`, `PyYAML`, `tzdata`, `pywin32` (Windows only, via environment marker) · P1 · S · S-02 · custom skill
-- [ ] S-04 — Git-ignore `data/output/`, `.env`, `.pytest_cache`; add `.env.example` with `JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN`, email recipients (no real values) · P1 · S · S-01 · custom skill
+- [ ] S-03 — Add remaining dependencies to `requirements.txt`: `python-pptx`, `PyYAML`, `tzdata`, `pywin32` (Windows only, via environment marker) · P1 · S · S-02 · custom skill · GitHub issues: #1, #3, #5, #7, #9, #11, #13, #15, #17, #19, #21, #23, #25, #27, #28, #30, #32, #34
+- [ ] S-04 — Git-ignore `data/output/`, `.env`, `.pytest_cache`; add `.env.example` with `JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN`, email recipients (no real values) · P1 · S · S-01 · custom skill · GitHub issues: #2, #4, #6, #8, #10, #12, #14, #16, #18, #20, #22, #24, #26, #29, #31, #33, #35, #36
 - [x] S-05 — Environment/secrets loader (`config.py`); token never printed or logged · P1 · S · S-01 · custom skill
-- [ ] S-06 — Create `config/report_config.yaml` and a typed loader/validator: project key, board ID, issue-type groups, production-Bug marker, priority map, status map, SLA targets, business hours, RAG thresholds, at-risk threshold, output paths · P1 · M · S-03 · custom skill
-- [ ] S-07 — Create optional `config/manual_notes.yaml` schema (highlights, next steps) and loader · P2 · S · S-06 · custom skill
+- [ ] S-06 — Create `config/report_config.yaml` and a typed loader/validator: project key, board ID, issue-type groups, production-Bug marker, priority map, status map, SLA targets, business hours, RAG thresholds, at-risk threshold, output paths · P1 · M · S-03 · custom skill · GitHub issues: #37, #38, #39, #41, #43, #45, #47, #49
+- [ ] S-07 — Create optional `config/manual_notes.yaml` schema (highlights, next steps) and loader · P2 · S · S-06 · custom skill · GitHub issues: #40, #42, #44, #46, #48, #50
 - [ ] S-08 — Set up logging (file + console) with secret redaction · P2 · S · S-05 · custom skill
 
 ### Open questions (spec §11): resolve or confirm assumed defaults
