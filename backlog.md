@@ -64,9 +64,9 @@ Each is blocked on confirmation from the manager; the backlog proceeds with the 
 - [ ] C-13 — MTTA and MTTR · P1 · S · C-12, C-11 · custom skill · Approach 3 — calculate across incident timelines
 - [ ] C-14 — By-priority breakdown (reported, addressed, fixed, open, MTTR for P1–P4) · P1 · S · C-12, C-13 · custom skill · Approach 3 — group many incidents by priority
 - [ ] C-15 — Aging buckets for open incidents (0–2, 3–7, 8–14, 15+ days) · P1 · S · C-12 · custom skill · Approach 3 — classify the open-incident set
-- [x] C-16 — Response SLA: met / breached / still-in-target (excluded) per spec §5.3 · P1 · M · C-11, C-12 · custom skill · Approach 3 — evaluate response times across incidents
-- [x] C-17 — Resolution SLA: resolved in window plus open past target; compliance % per priority and overall · P1 · M · C-16 · custom skill · Approach 3 — aggregate resolution results by priority
-- [x] C-18 — At-risk incidents (≥ 80% of resolution target used) and breach list (key, priority, type, summary, actual vs target, state) · P1 · S · C-17 · custom skill · Approach 3 — identify and report all matching incidents
+- [x] C-16 — Response SLA: met / breached / still-in-target (excluded) per spec §5.3 · P1 · M · C-11, C-12 · custom skill
+- [x] C-17 — Resolution SLA: resolved in window plus open past target; compliance % per priority and overall · P1 · M · C-16 · custom skill
+- [x] C-18 — At-risk incidents (≥ 80% of resolution target used) and breach list (key, priority, type, summary, actual vs target, state) · P1 · S · C-17 · custom skill
 - [ ] C-19 — Problem and Service Request counts (reported, closed/fixed, open problems) · P2 · S · C-05, C-10 · custom skill · Approach 3 — count across issue groups
 - [ ] C-20 — Week-over-week trend: each metric for this week and last week with change · P1 · M · C-12–C-17 · custom skill · Approach 3 — compare multiple metrics across two windows
 - [ ] C-21 — Sprint metrics: planned, added mid-sprint, completed, remaining, completion %, expected %, pace (Ahead / On track / Behind, ±10 pts), blocked items · P1 · M · C-07, C-10 · custom skill · Approach 3 — aggregate sprint issues and changes
@@ -107,20 +107,20 @@ Each is blocked on confirmation from the manager; the backlog proceeds with the 
 ## Phase 3: Integration
 
 ### 3.1 Live Jira
-- [ ] I-01 — Collector for live data: JQL builders for incidents (current + previous window + open backlog), problems, service requests; fields list from config · P2 · M · C-04, C-05, Q-01 · custom skill (unattended pipeline; no agent/MCP in the runtime loop) · Approach 3 — collect multiple issue groups and windows
-- [ ] I-02 — Agile API: board lookup, active sprint, sprint issues with points and status category, last 3 closed sprints · P2 · L · C-01, Q-07 · custom skill · Approach 3 — fetch many issues across multiple sprints
-- [ ] I-03 — Collector writes recorded raw payloads (redacted) for use as test fixtures · P2 · S · I-01, I-02 · custom skill · Approach 3 — save a consistent set of payload fixtures
-- [ ] I-04 — Live mode in CLI (`generate` without `--mock`); fail clearly and never emit a partial report silently if any fetch fails · P2 · M · I-01, I-02, C-45 · custom skill · Approach 3 — repeatable multi-source report pipeline
-- [ ] I-05 — Performance check: full run for a week of data under 5 minutes · P2 · S · I-04 · custom skill · Approach 3 — measure a realistic large dataset
+- [ ] I-01 — Collector for live data: JQL builders for incidents (current + previous window + open backlog), problems, service requests; fields list from config · P2 · M · C-04, C-05, Q-01 · custom skill (unattended pipeline; no agent/MCP in the runtime loop)
+- [ ] I-02 — Agile API: board lookup, active sprint, sprint issues with points and status category, last 3 closed sprints · P2 · L · C-01, Q-07 · custom skill
+- [ ] I-03 — Collector writes recorded raw payloads (redacted) for use as test fixtures · P2 · S · I-01, I-02 · custom skill
+- [ ] I-04 — Live mode in CLI (`generate` without `--mock`); fail clearly and never emit a partial report silently if any fetch fails · P2 · M · I-01, I-02, C-45 · custom skill
+- [ ] I-05 — Performance check: full run for a week of data under 5 minutes · P2 · S · I-04 · custom skill
 
 ### 3.2 Delivery
-- [ ] I-10 — Outlook sender via COM: create a draft with HTML body, plain-text fallback and the deck attached; never sends · P2 · M · C-42, Q-08 · custom skill · Approach 3 — repeatedly assemble multiple email artifacts
-- [ ] I-11 — CLI `send` command: picks the latest (or `--date`) output folder, validates files exist, creates the draft · P2 · S · I-10, C-45 · custom skill · Approach 3 — validate and attach the complete file set
-- [ ] I-12 — Recipients from `.env`/config; missing recipients produce a clear error · P2 · S · I-10 · custom skill · Approach 1 — check a few configuration values
+- [ ] I-10 — Outlook sender via COM: create a draft with HTML body, plain-text fallback and the deck attached; never sends · P2 · M · C-42, Q-08 · custom skill
+- [ ] I-11 — CLI `send` command: picks the latest (or `--date`) output folder, validates files exist, creates the draft · P2 · S · I-10, C-45 · custom skill
+- [ ] I-12 — Recipients from `.env`/config; missing recipients produce a clear error · P2 · S · I-10 · custom skill
 
 ### 3.3 Deferred integration
 - [ ] I-20 — Confluence client: fetch RAID page body by page ID using the same Atlassian token · P3 · M · C-01, C-50, Q-01 · custom skill (unattended pipeline requires a direct REST client, not an MCP tool call)
-- [ ] I-21 — Wire RAID into `generate` (live and mock) · P3 · S · I-20, C-51–C-54 · custom skill · Approach 3 — integrate multiple RAID records in both modes
+- [ ] I-21 — Wire RAID into `generate` (live and mock) · P3 · S · I-20, C-51–C-54 · custom skill
 - [ ] I-22 — Windows Task Scheduler setup script: weekly Friday 18:00, "run as soon as possible after a missed start", wake-to-run option, documented IST machine time zone requirement · P3 · M · I-04 · custom skill
 
 ---
@@ -128,27 +128,27 @@ Each is blocked on confirmation from the manager; the backlog proceeds with the 
 ## Phase 4: Testing
 
 ### Unit tests (written with each feature; listed here as completion criteria)
-- [x] T-01 — Jira client pagination, retry, auth error; mock loader; config errors · P1 · M · C-01–C-03 · custom skill · Approach 3 — automate checks across pages and response cases
-- [ ] T-02 — Window maths: normal week, run before Friday 18:00 (clipped end), `--as-of`, month/year boundaries, previous-week shift · P1 · M · C-10 · custom skill · Approach 3 — run a repeatable date-boundary matrix
-- [x] T-03 — Business-hours elapsed time: within a day, across weekend, across multiple days, paused intervals, 24x7 clock · P1 · M · C-11 · custom skill · Approach 3 — test multiple elapsed-time scenarios consistently
-- [x] T-04 — SLA: met, breached, still-pending, unacknowledged past target, at-risk boundary (79% / 80%), all four priorities · P1 · M · C-16–C-18 · custom skill · Approach 3 — automate the multi-case SLA matrix
-- [ ] T-05 — Aging bucket boundaries (2/3, 7/8, 14/15 days) and trend/change calculation · P1 · S · C-15, C-20 · custom skill · Approach 3 — test all bucket edges and trend cases
-- [ ] T-06 — RAG thresholds at each boundary, overall = worst, config overrides · P1 · S · C-24 · custom skill · Approach 3 — exercise every threshold and override
-- [ ] T-07 — Sprint metrics and pace tolerance boundaries · P1 · S · C-21 · custom skill · Approach 3 — automate multiple sprint metric cases
-- [ ] T-08 — Narrative generation and manual-notes merge · P2 · S · C-30, C-31 · custom skill · Approach 1 — review a small number of inputs
-- [ ] T-09 — Classification: production Bug vs planned Bug, unmapped priority warning · P1 · S · C-04, C-05 · custom skill · Approach 3 — run consistent classification cases
-- [ ] T-10 — Parser tests with recorded Jira payloads (search, changelog, Agile) · P2 · M · I-03 · MCP (pull real sample payloads via `mcp-atlassian`, then redact, to build realistic fixtures) · Approach 3 — validate multiple payload formats repeatably
-- [ ] T-11 — RAID parser: valid table, missing column, unknown Type/Severity · P3 · S · C-50 · custom skill · Approach 3 — test multiple tables and validation failures
+- [x] T-01 — Jira client pagination, retry, auth error; mock loader; config errors · P1 · M · C-01–C-03 · custom skill
+- [ ] T-02 — Window maths: normal week, run before Friday 18:00 (clipped end), `--as-of`, month/year boundaries, previous-week shift · P1 · M · C-10 · custom skill
+- [x] T-03 — Business-hours elapsed time: within a day, across weekend, across multiple days, paused intervals, 24x7 clock · P1 · M · C-11 · custom skill
+- [x] T-04 — SLA: met, breached, still-pending, unacknowledged past target, at-risk boundary (79% / 80%), all four priorities · P1 · M · C-16–C-18 · custom skill
+- [ ] T-05 — Aging bucket boundaries (2/3, 7/8, 14/15 days) and trend/change calculation · P1 · S · C-15, C-20 · custom skill
+- [ ] T-06 — RAG thresholds at each boundary, overall = worst, config overrides · P1 · S · C-24 · custom skill
+- [ ] T-07 — Sprint metrics and pace tolerance boundaries · P1 · S · C-21 · custom skill
+- [ ] T-08 — Narrative generation and manual-notes merge · P2 · S · C-30, C-31 · custom skill
+- [ ] T-09 — Classification: production Bug vs planned Bug, unmapped priority warning · P1 · S · C-04, C-05 · custom skill
+- [ ] T-10 — Parser tests with recorded Jira payloads (search, changelog, Agile) · P2 · M · I-03 · MCP (pull real sample payloads via `mcp-atlassian`, then redact, to build realistic fixtures)
+- [ ] T-11 — RAID parser: valid table, missing column, unknown Type/Severity · P3 · S · C-50 · custom skill
 
 ### Integration and acceptance
-- [ ] T-20 — Deck smoke test: expected slide count, no empty tables, no placeholder text · P1 · S · C-45 · custom skill · Approach 3 — scan all slides and tables automatically
-- [ ] T-21 — Privacy test: scan deck, email and `metrics.json` outputs for assignee names and for ticket keys outside breaches/blockers · P1 · S · C-43 · custom skill · Approach 3 — scan every generated file consistently
-- [ ] T-22 — End-to-end mock run in CI-style test: `generate --mock --as-of` produces all expected files · P1 · S · C-45 · custom skill · Approach 3 — verify the repeatable multi-file pipeline
-- [ ] T-23 — Golden-file test: fixed mock data yields stable `metrics.json` (hand-verified once) · P1 · M · C-25, C-06 · custom skill · Approach 2 — one-time high-quality review without scripting
-- [ ] T-24 — Failure-mode tests: Jira down, bad token, partial fetch → clear error and no partial output · P2 · S · I-04 · custom skill · Approach 3 — repeat the full failure-case matrix
-- [ ] T-25 — Manual visual check of the deck in PowerPoint (layout, overflow, chart legibility) · P1 · S · C-45 · custom skill · Approach 2 — one-time detailed visual review
-- [ ] T-26 — Outlook draft check: correct body, attachment, not sent (manual, on the target laptop) · P2 · S · I-11 · custom skill · Approach 1 — quick check of a few draft artifacts
-- [ ] T-27 — Live validation: for one real week, incident counts, SLA results and sprint figures match manual Jira checks; fix gaps · P2 · L · I-04 · MCP (cross-check `metrics.json` against live Jira via `mcp-atlassian` queries instead of manual UI checks) · Approach 2 — one-time high-quality live cross-check
+- [ ] T-20 — Deck smoke test: expected slide count, no empty tables, no placeholder text · P1 · S · C-45 · custom skill
+- [ ] T-21 — Privacy test: scan deck, email and `metrics.json` outputs for assignee names and for ticket keys outside breaches/blockers · P1 · S · C-43 · custom skill
+- [ ] T-22 — End-to-end mock run in CI-style test: `generate --mock --as-of` produces all expected files · P1 · S · C-45 · custom skill
+- [ ] T-23 — Golden-file test: fixed mock data yields stable `metrics.json` (hand-verified once) · P1 · M · C-25, C-06 · custom skill
+- [ ] T-24 — Failure-mode tests: Jira down, bad token, partial fetch → clear error and no partial output · P2 · S · I-04 · custom skill
+- [ ] T-25 — Manual visual check of the deck in PowerPoint (layout, overflow, chart legibility) · P1 · S · C-45 · custom skill
+- [ ] T-26 — Outlook draft check: correct body, attachment, not sent (manual, on the target laptop) · P2 · S · I-11 · custom skill
+- [ ] T-27 — Live validation: for one real week, incident counts, SLA results and sprint figures match manual Jira checks; fix gaps · P2 · L · I-04 · MCP (cross-check `metrics.json` against live Jira via `mcp-atlassian` queries instead of manual UI checks)
 - [ ] T-28 — Task Scheduler run produces a draft unattended at Friday 18:00 IST · P3 · M · I-22 · custom skill
 
 ---
@@ -156,7 +156,7 @@ Each is blocked on confirmation from the manager; the backlog proceeds with the 
 ## Phase 5: Documentation
 
 - [ ] D-01 — Update `project-jira-automation/README.md`: purpose, layout, setup, running `generate`/`send`, `--mock`, `--as-of` · P1 · S · C-45 · custom skill
-- [ ] D-02 — Document configuration: every key in `report_config.yaml`, `manual_notes.yaml`, `.env` (without secrets) · P2 · S · S-06, S-07 · custom skill · Approach 1 — review a few configuration files
+- [ ] D-02 — Document configuration: every key in `report_config.yaml`, `manual_notes.yaml`, `.env` (without secrets) · P2 · S · S-06, S-07 · custom skill
 - [ ] D-03 — Metric definitions and SLA rules reference (derived from spec §5) with the confirmed answers to the open questions · P2 · S · Q-01–Q-11 · custom skill
 - [ ] D-04 — Weekly runbook: Friday workflow (review, edit notes, re-run, `send`, check Outlook draft) · P2 · S · I-11 · custom skill
 - [ ] D-05 — Troubleshooting guide: auth failures, rate limits, missing fields, Outlook COM errors, time-zone mismatch · P2 · S · I-04, I-10 · custom skill

@@ -13,6 +13,10 @@ Each entry below is an instruction file with a one-line description. Optional su
 - [`./instructions/create-training-module.agent.md`](./create-training-module.agent.md) — create training modules with structured descriptions, hands-on walkthroughs, sequence links, and quality checks.
   + Keywords: create training module, new module, module walkthrough, training plan
   + Target: `docs/modules/**`
+- [`./instructions/validation-instructions.agent.md`](./validation-instructions.agent.md) — run the per-file SRP validator across instruction files and generate a complete results report.
+  + Keywords: validate instructions, Single Responsibility Principle, SRP audit, instruction quality
+  + Target: `instructions/**/*.agent.md`
+  + Exceptions: excludes `main.agent.md`, which is a routing catalog rather than a standalone workflow instruction.
 - [`./instructions/create-status-report.agent.md`](./create-status-report.agent.md) — generate a weekly status report in Markdown (tables only, overall RAG status, optional incident, SLA, sprint and RAID sections, max 40–80 lines).
   + Keywords: status report, weekly report, weekly status, accomplishments, blockers, next week
   + Target: `reports/*-status.md`
