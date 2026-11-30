@@ -1,6 +1,6 @@
 # Implementation Tasks
 
-**Status:** In progress; 2 of 45 tasks accepted after verification
+**Status:** In progress; 3 of 45 tasks accepted after verification
 **Baseline:** [plan.md](./plan.md) and [specification.md](./specification.md)
 **Convention:** A task is complete only when its acceptance criteria pass and
 its specification traceability is recorded. Do not start a later feature slice
@@ -68,15 +68,15 @@ Acceptance criteria:
 
 Acceptance criteria:
 
-- [ ] Jira production-marker, issue-type, priority, status, story-point, and
+- [x] Jira production-marker, issue-type, priority, status, story-point, and
   sprint mappings are identified or explicitly marked as required setup.
-- [ ] Reporting-window endpoints, `asOf` validation, incident counting,
+- [x] Reporting-window endpoints, `asOf` validation, incident counting,
   reopened counting, response proxy, priority-change behavior, SLA pauses,
   denominator, and business-calendar behavior have documented examples.
-- [ ] Sprint scope/velocity rules and missing-data behavior are documented.
-- [ ] RAG thresholds have disjoint boundary examples; unavailable required data
+- [x] Sprint scope/velocity rules and missing-data behavior are documented.
+- [x] RAG thresholds have disjoint boundary examples; unavailable required data
   cannot be treated as zero or as successful completion.
-- [ ] Problem and Service Request counts and their deck locations are listed.
+- [x] Problem and Service Request counts and their deck locations are listed.
 
 ### PRE-04 — Approve operational and API policies
 

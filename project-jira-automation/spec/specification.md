@@ -132,7 +132,8 @@ results with expected values.
 1. **Given** incidents with valid creation, status-transition, priority, and
    resolution data, **When** incident metrics are calculated, **Then** reported,
    addressed, fixed, backlog, reopened, MTTA, MTTR, aging, and priority results
-   follow the definitions in `spec/project_spec.md`.
+   follow **Domain Rules and Expected Examples** and the field definitions in
+   `spec/project_spec.md`.
 2. **Given** incidents in both current and previous reporting windows,
    **When** the report is generated, **Then** it shows each specified metric
    for both periods and the change between them.
@@ -140,8 +141,9 @@ results with expected values.
    **Then** the breach details include only the specified ticket key, summary,
    priority, type, actual-versus-target values, and state.
 4. **Given** a priority value not present in the configured mapping,
-   **When** data is normalized, **Then** the documented fallback is applied and
-   a warning is recorded.
+   **When** data is normalized, **Then** it remains unmapped, no P3 fallback is
+   fabricated, and affected priority-dependent results are unavailable with a
+   warning.
 
 ### User Story 5 - Review sprint delivery and blockers (Priority: P1)
 
@@ -160,7 +162,8 @@ velocity, and blocker calculations.
 1. **Given** an active sprint with story points and issue statuses, **When**
    sprint metrics are calculated, **Then** planned, added, completed, and
    remaining points, completion, expected progress, pace, and blocked items are
-   produced according to `spec/project_spec.md`.
+   produced according to **Domain Rules and Expected Examples** and
+   `spec/project_spec.md`.
 2. **Given** the last three closed sprints, **When** the report is generated,
    **Then** current sprint velocity is compared with their average.
 3. **Given** an issue is in Blocked status, **When** the report is rendered,
@@ -583,19 +586,216 @@ the fields allowed by the privacy rules. System status reports only
 6. Outlook draft creation is deferred beyond the initial four phases. No
    Outlook bridge is called in the initial release.
 
+## Domain Rules and Expected Examples
+
+These rules provide a deterministic implementation baseline. Project-specific
+Jira IDs, field values, status names, and Confluence mappings are required
+configuration inputs, not values the implementation may guess. Numeric targets
+and calendar defaults marked provisional require owner confirmation before
+production. Missing required mappings or history produce unavailable results
+and an `incomplete` run; they are never substituted with zero or a success-like
+fallback.
+
+### Required source mappings
+
+Configuration must identify the Jira project and Scrum board; Incident,
+Problem, Service Request, Bug, and planned-work issue types; the production
+marker and accepted value; priority and status mappings; the initial To Do
+status and first qualifying transition out of it; terminal/Done statuses;
+story-point and sprint fields; and the Confluence RAID columns and statuses
+that mean open. Exact field IDs and values remain setup inputs. Unknown
+priorities stay unmapped rather than defaulting to P3. A missing optional
+category/L2-escalation field is reported as unavailable; a missing required
+mapping blocks successful completion of the affected metric.
+
+### Reporting windows
+
+`asOf` is an ISO 8601 timestamp with an explicit UTC offset. If omitted, use
+the run timestamp. Reject invalid timestamps, timestamps without an offset,
+and future instants. A supplied valid `asOf` selects its containing reporting
+week; calculations and display use `Asia/Kolkata`. The current window is the
+inclusive interval from Monday 00:00 IST through the earlier of Friday 18:00
+IST and `asOf`. The previous window is the same interval shifted back seven
+calendar days. Source events exactly at either endpoint are included; events
+outside the interval are excluded. For backlog, the start count is the open
+state immediately before the start boundary, while transitions at the start
+are included in window events; the end count is the state after transitions
+through the inclusive end boundary.
+
+The evaluation time for period-scoped metrics is the current window end.
+Historical sprint velocity inputs are evaluated at each sprint's close.
+
+**Examples**
+
+- An event at Monday 00:00 or Friday 18:00 IST is in the window; an event one
+  instant after Friday 18:00 is not.
+- If `asOf` is Wednesday 12:00 IST, the current window ends Wednesday at 12:00
+  and the previous window ends at the corresponding Wednesday 12:00 one week
+  earlier.
+- A missing offset, malformed value, or `asOf = now + 1 second` is rejected;
+  an earlier valid `asOf` is accepted for reproducible historical runs.
+
+### Incident counting and duration metrics
+
+An issue is counted at most once per metric per window, even if it has several
+qualifying events. Reported incidents are unique incidents created in the
+window. Addressed incidents are unique incidents whose first configured
+transition out of To Do occurs in the window, or that are resolved in the
+window; an issue meeting both conditions still counts once as addressed.
+Fixed incidents are unique incidents resolved in the window. Backlog is
+measured at the start and end boundaries as described above. Reopened counts
+each unique incident once per window if it has one or more transitions from
+Resolved/Closed to an active status during that window; retain all qualifying
+transitions as provenance, but do not inflate the issue count.
+
+MTTA is the mean wall-clock duration from creation to the first configured
+transition out of To Do among incidents created in the window that have that
+transition. An incident without that transition is not assigned a fabricated
+duration; its SLA state is assessed separately. MTTR is the mean wall-clock
+duration from creation to resolution among incidents resolved in the window.
+Open-incident aging is evaluated at the reporting-window end. Category and
+L2-escalation breakdowns are available only when their configured fields are
+present and mapped.
+
+**Examples**
+
+- An incident that has its first qualifying To Do transition and is later
+  resolved in the same window counts once in Addressed and once in Fixed.
+- If an incident moves from Resolved to active twice in one window, Reopened
+  increases by one for that issue; both transition events remain in provenance.
+
+### SLA clocks, outcomes, and denominators
+
+The provisional baseline targets are P1 response 15 minutes / resolution 4
+hours (24x7), P2 30 minutes / 8 hours (24x7), P3 4 hours / 5 business days,
+and P4 1 business day / 10 business days. The provisional business calendar is
+Monday-Friday, 09:00-18:00 IST; weekends are excluded, and public holidays are
+not excluded unless an approved holiday calendar is configured. Target values,
+calendar, and any holiday exclusions require owner confirmation before
+production.
+
+The response proxy is the first configured transition out of To Do. Response
+time is not paused. For resolution, subtract the union of configured
+Waiting-for-customer intervals; overlapping intervals count once. Blocked time
+continues to count. Priority changes do not reset cumulative elapsed time:
+each interval uses the clock applicable to the priority during that interval,
+and the new priority's target applies from its change onward. Record each
+priority/target change and compare using unrounded elapsed values.
+
+At the evaluation time (the reporting-window end), response outcomes are met
+when the qualifying transition occurs at or before target, breached when it
+occurs after target or is still absent after target, and pending when no
+response has occurred but the target has not elapsed. Resolution outcomes use
+incidents resolved in the window plus open incidents already beyond target at
+the evaluation time; open incidents within target are pending. Pending cases
+are excluded from the compliance denominator. Compliance is pooled
+`met / (met + breached)` per priority and overall; do not average priority
+percentages. A zero denominator is unavailable, not zero percent. An open
+incident is at risk when unrounded resolution elapsed time is at least 80% of
+its applicable target; exactly 80% qualifies.
+
+**Examples**
+
+- If the configured first transition out of To Do is To Do -> Waiting for
+  customer, that transition ends the response clock; a later transition to In
+  Progress does not replace the first-response timestamp.
+- A qualifying response exactly at its target is met; one instant beyond target
+  is breached. An unresponded case inside target is pending and excluded; once
+  overdue it is breached and included.
+- With the provisional P3 business clock, an incident created Friday at 16:00
+  and first acknowledged Monday at 10:00 has 3 business hours elapsed
+  (2 Friday hours + 1 Monday hour), so it meets the 4-hour response target.
+- For a resolution clock, overlapping Waiting intervals Tuesday 13:00-15:00
+  and 14:00-16:00 subtract 3 business hours, not 4. The response clock is not
+  paused by either interval.
+- If a P3 incident changes to P2, retain elapsed time accumulated before the
+  change, use the P3 clock for that earlier interval, and use the P2 clock and
+  target from the change onward; record both segments. The clock does not
+  restart.
+- If 19 of 20 eligible cases meet target, compliance is 95% (Green); if no
+  cases are met or breached, compliance is unavailable.
+
+### Sprint scope and velocity
+
+Planned scope is the estimate for issues in the sprint at sprint start. Added
+scope is based on each distinct issue's first sprint-membership addition after
+the start, using its estimate at that addition; issue creation alone does not
+add scope. Re-addition does not count twice. A removal reduces current scope
+but does not erase the gross added-scope count. Re-estimation changes current
+committed/completed/remaining point totals but is not itself a scope addition.
+Completed points are current sprint members in the configured Done category at
+the evaluation time; remaining points are current committed points minus
+completed points. Missing or incomplete membership, status, or required point
+history makes affected calculations unavailable, not zero.
+
+Expected progress is elapsed sprint duration divided by total duration,
+clamped to 0-100%. Missing/invalid start or end dates, or a zero-length sprint,
+makes it unavailable. Pace is completion percentage minus expected percentage
+in percentage points; positive values are ahead. Calculate before display
+rounding. Velocity is the mean completed points of the three most recent usable
+closed sprints. A sprint is usable only when membership, completion status, and
+required point data are complete at close; if fewer than three usable closed
+sprints exist, velocity is unavailable.
+
+**Examples**
+
+- An issue created before sprint start but added to the sprint after start is
+  added scope; an issue created after start but never added to the sprint is
+  not.
+- If an issue is removed and later re-added, it contributes to gross added
+  scope once; removal affects current scope, and re-estimation alone does not
+  count as another addition.
+- Closed sprint velocities of 20, 25, and 30 points produce an average of 25.
+  If the available history contains only two usable closed sprints, velocity
+  is unavailable rather than an average of two.
+
+### RAG thresholds and unavailable data
+
+The provisional, non-overlapping boundaries are:
+
+| Area | Green | Amber | Red |
+|---|---|---|---|
+| SLA compliance | `>=95%` | `>=90% and <95%` | `<90%` |
+| Critical incidents | No open P1 and no P1 breach | One or more open P1, with no P1 breach | Any P1 breach |
+| Sprint pace (completion minus expected, percentage points) | `>=-10` | `>=-20 and <-10` | `<-20` |
+| RAID exposure (open High Risks and Issues) | `0` | `1-2` | `>=3` |
+
+For RAID exposure, count only open High-severity Risk and Issue rows; the
+configured Confluence status mapping defines open. Overall RAG is the worst
+area when all required areas are available. If any required area is unknown,
+show known area statuses, set overall RAG to `unknown`, and mark the run
+incomplete; never treat unknown as zero or Green.
+
+**Boundary examples:** SLA 95.00% is Green, 94.99% and 90.00% are Amber, and
+89.99% is Red. Sprint pace +5 and -10 percentage points are Green, -10.01 and
+-19.99 are Amber, -20.00 is Amber, and -20.01 is Red. RAID counts 0, 1, 2, and
+3 are Green, Amber, Amber, and Red. A P1 breach is Red even if other P1 cases
+are open; an open P1 with no P1 breach is Amber; neither is Green.
+
+### Problem and Service Request counts
+
+Problems are separate from incidents: reported means created in the window,
+closed means transitioned to a configured terminal/Done status in the window,
+and open-list size counts Problems open at window end. Service Requests are
+also separate: reported means created in the window and fixed means
+transitioned to a configured terminal/Done status in the window. Use the same
+inclusive reporting windows. Show these counts as separate rows in the deck's
+issue overview for both current and previous windows. They do not receive
+incident SLA calculations or affect incident/SLA RAG. Missing required
+issue-type or terminal-status mappings makes affected counts unavailable.
+
 ### Edge Cases
 
-- The reporting window is clipped to the actual run time when a run occurs
-  before Friday 18:00 IST; the previous-week window uses the same interval
-  shifted back seven days. Both the start and end boundaries are inclusive for
-  source records and metric calculations.
+- Reporting-window and `asOf` behavior follows the explicit boundary rules
+  above, including events exactly at either endpoint.
 - Jira returns multiple pages, rate limits, transient errors, incomplete
   changelogs, or fields that are missing, null, or not mapped.
 - An incident has no first status transition, has been reopened, is unresolved
   beyond its SLA target, or changes priority/status during a reporting window.
 - An issue's type is Bug but its production marker is missing or ambiguous.
-- A waiting-for-customer interval crosses a reporting boundary or an SLA target;
-  status-pause behavior remains subject to confirmation.
+- A waiting-for-customer interval crosses a reporting boundary or SLA target;
+  only its configured overlap is subtracted from resolution time, with
+  overlapping pauses counted once.
 - A sprint has no story points, has no closed-sprint history, or contains issues
   created after the sprint started.
 - A Confluence page is unavailable, has no RAID table, repeats headers, or
@@ -849,29 +1049,36 @@ claimed Windows username.
   configuration after confirmation.
 - The initial production-Bug marker may be a configured field or label; the
   exact field and whether it applies to Incident issue types need confirmation.
-- Business hours default to Monday-Friday, 09:00-18:00 IST; confirm this
-  schedule and whether holidays are excluded.
-- Waiting for customer is assumed to pause the SLA clock and Blocked is assumed
-  not to pause it; both rules require stakeholder confirmation.
+- The provisional business calendar is Monday-Friday, 09:00-18:00 IST; weekends
+  are excluded and holidays are excluded only when an approved holiday calendar
+  is configured.
+- The provisional SLA rules pause resolution only during configured Waiting
+  intervals, do not pause response or Blocked time, and union overlapping
+  Waiting intervals; owner confirmation is required before production.
 - Existing Python modules are legacy/reference during migration and are not the
   target implementation for new web application features.
 
 ## Needs Clarification
 
-- Which exact Jira field or label identifies a production Bug, and does it also
-  identify production Incidents?
-- Do SLA business-hour calculations exclude public holidays, and what calendar
-  should be used?
-- Does Waiting for customer pause both response and resolution SLA clocks, and
-  how should multiple waiting intervals be handled?
-- Should Blocked status always keep the SLA clock running?
+- Supply the exact production-marker field/value and confirm whether it also
+  identifies production Incidents.
+- Confirm the provisional SLA target values, Monday-Friday 09:00-18:00 IST
+  calendar, and whether a holiday calendar must be configured.
+- Confirm the proposed rules that Waiting for customer pauses resolution only,
+  response is not paused, Blocked time continues to count, and overlapping
+  Waiting intervals are unioned.
+- Confirm the proposed priority-change behavior and the 80% at-risk threshold.
 - Which Jira field contains story points, and is the Scrum board company-managed
   or team-managed?
 - Which Jira field (component, label, or another field) defines incident
-  categories and L2 escalations?
+  categories and L2 escalations; these breakdowns remain optional when not
+  configured.
+- Supply exact Jira issue-type, priority, status/Done, first-response transition,
+  sprint-membership, and Confluence RAID open-status mappings. The rules are
+  specified, but deployment-specific IDs and names are not yet known.
+- Confirm the proposed SLA, sprint, and RAID RAG thresholds before production.
 - Confirm or replace the proposed retention periods (12 months for report runs
   and artifacts, 90 days for workload snapshots, and 30 days for encrypted
   backups) before production use.
 - For the deferred Outlook integration, which Outlook profile and recipient
   list should be used when creating drafts?
-- Are the default RAG thresholds and 80% SLA at-risk threshold approved?
