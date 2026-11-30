@@ -13,6 +13,7 @@ COPY tsconfig.base.json biome.json ./
 COPY apps/backend/tsconfig.json apps/backend/tsconfig.json
 COPY packages/shared/tsconfig.json packages/shared/tsconfig.json
 COPY apps/backend/src apps/backend/src
+COPY apps/backend/migrations apps/backend/migrations
 COPY packages/shared/src packages/shared/src
 RUN npm run build --workspace @jira-confluence-automation/shared
 RUN npm run build --workspace @jira-confluence-automation/backend
@@ -27,6 +28,7 @@ ENV PORT=3000
 COPY --from=build /workspace/node_modules ./node_modules
 COPY --from=build /workspace/apps/backend/package.json ./apps/backend/package.json
 COPY --from=build /workspace/apps/backend/dist ./apps/backend/dist
+COPY --from=build /workspace/apps/backend/migrations ./apps/backend/migrations
 COPY --from=build /workspace/packages/shared/package.json ./packages/shared/package.json
 COPY --from=build /workspace/packages/shared/dist ./packages/shared/dist
 

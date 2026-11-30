@@ -188,14 +188,21 @@ Acceptance criteria:
 
 Acceptance criteria:
 
-- [ ] Versioned migrations can be applied to an empty database and an existing
-  development database.
-- [ ] Database access is isolated behind backend storage/repository modules and
-  uses parameterized queries.
-- [ ] Readiness reports database availability without exposing connection
-  strings or credentials.
-- [ ] Applied migrations are not edited in place; forward changes use new
-  migrations.
+- [x] Versioned migrations can be applied to an empty database and an existing
+  development database. (Verified on disposable PostgreSQL 15.20: first run applied
+  `0001`, second run was a no-op.)
+- [x] Database access is isolated behind backend storage/repository modules and
+  uses parameterized queries. (`apps/backend/src/storage/database.ts`.)
+- [x] Readiness reports database availability without exposing connection
+  strings or credentials. (`GET /readyz` returns 200 when the database is up and
+  503 when it is down; the body contains only status fields.)
+- [x] Applied migrations are not edited in place; forward changes use new
+  migrations. (`schema_migrations` tracks applied versions.)
+- [x] BE-04 criteria are covered: configuration revisions, report runs, per-run
+  snapshots, durable jobs with idempotency, and safe artifact metadata exist in
+  `0001_initial_persistence.sql`. Constraint checks confirmed rejection of inverted
+  periods, invalid approvals, a second active configuration revision, and an
+  absolute artifact storage key. No raw issue history or secret columns exist.
 
 ### BE-04 — Add foundational persistence schema — MERGED into BE-03
 
