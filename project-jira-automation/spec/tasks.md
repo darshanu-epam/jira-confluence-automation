@@ -1,6 +1,6 @@
 # Implementation Tasks
 
-**Status:** In progress; 6 of 45 tasks accepted after verification
+**Status:** In progress; 7 of 45 tasks accepted after verification
 **Baseline:** [plan.md](./plan.md) and [specification.md](./specification.md)
 **Convention:** A task is complete only when its acceptance criteria pass and
 its specification traceability is recorded. Do not start a later feature slice
@@ -132,12 +132,12 @@ Acceptance criteria:
 
 Acceptance criteria:
 
-- [ ] Compose defines frontend, backend, worker, and PostgreSQL services.
-- [ ] PostgreSQL uses the mandated image/version, has a persistent volume, and
+- [x] Compose defines frontend, backend, worker, and PostgreSQL services.
+- [x] PostgreSQL uses the mandated image/version, has a persistent volume, and
   is not published to a public network.
-- [ ] Service readiness checks and internal service networking are configured.
-- [ ] Host-published application ports bind to loopback only.
-- [ ] A clean Compose startup and shutdown smoke test passes.
+- [x] Service readiness checks and internal service networking are configured.
+- [x] Host-published application ports bind to loopback only.
+- [x] A clean Compose startup and shutdown smoke test passes.
 
 ### BE-03 — Establish migration and database access infrastructure
 

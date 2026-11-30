@@ -12,6 +12,11 @@ Python package is retained as legacy/reference during migration.
 - Use Node.js `26.13.1` and npm `11.20.0`; run `npm ci` for a clean install.
 - Run `npm run typecheck`, `npm run build`, `npm run lint`,
   `npm run format:check`, and `npm run test:unit` from this directory.
+- For the Compose foundation, copy `.env.example` to `.env`, replace the
+  placeholder password with a local-only value, then run `docker compose up
+  --build`. The frontend is a temporary Nginx shell until Phase 2; PostgreSQL
+  is only reachable on the Compose backend network. Run `docker compose down`
+  to stop services while retaining the database volume.
 
 - `apps/` - Frontend, backend and worker; the Outlook bridge is deferred
 - `packages/shared/` - Shared application contracts
