@@ -10,7 +10,7 @@
 ## Prototype Scope Reduction (2026-11-30)
 
 To fit available time and AI capacity, the remaining delivery is a working prototype
-of 18 tasks (see [tasks.md](./tasks.md)). OUT OF SCOPE (prototype):
+of 12 tasks (see [tasks.md](./tasks.md)). OUT OF SCOPE (prototype):
 
 - Outlook draft integration, the Windows bridge, and email summary building.
 - Task Scheduler launcher and catch-up (Feature F7 scheduled jobs). The durable worker

@@ -8,7 +8,7 @@
 ## Prototype Scope Reduction (2026-11-30)
 
 To fit available time and AI capacity, the remaining delivery is a working prototype
-of 18 tasks (see [tasks.md](./tasks.md)). The following are **OUT OF SCOPE
+of 12 tasks (see [tasks.md](./tasks.md)). The following are **OUT OF SCOPE
 (prototype)**. Do not implement, test, or claim them as delivered:
 
 - Outlook draft creation, the Windows Outlook bridge, draft attempt records, and the

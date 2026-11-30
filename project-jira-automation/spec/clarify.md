@@ -310,7 +310,7 @@ Answer: Please implement industry standard practices to address these gaps
 
 ## Scope Decision (2026-11-30)
 
-Answer: Reduce the remaining work to a working prototype of at most 18 tasks.
+Answer: Reduce the remaining work to a working prototype of at most 12 tasks.
 Outlook draft creation, email summary building, Task Scheduler scheduling, Confluence
 RAID/RAG, and the private workload view are OUT OF SCOPE (prototype). The PowerPoint
 deck and metrics JSON are the stakeholder outputs. The RAID section is shown as "Out
