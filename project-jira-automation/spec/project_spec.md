@@ -6,6 +6,13 @@ Project name: Jira/Confluence L3 Support Reporting Web Application
 Primary user: L3 Support Project Manager (team of 20)
 Report audience: Executive leadership and client representatives
 
+## Prototype Scope Reduction (2026-11-30)
+
+For the prototype, Outlook draft creation, email summary building, Task Scheduler
+scheduling, Confluence RAID/RAG, and the private workload view are **OUT OF SCOPE**.
+See [specification.md](./specification.md) and [tasks.md](./tasks.md). The PowerPoint
+deck and metrics JSON are the prototype's stakeholder outputs.
+
 ## 1. Purpose and scope
 
 Provide the L3 Support Project Manager with a local web application that generates a weekly status report from Jira Cloud and a hand-maintained Confluence RAID page. The report covers L3 incident statistics, SLA performance, sprint delivery progress, blockers, RAID items, dependencies, decisions and next steps. It is delivered as a PowerPoint deck plus an email summary for manager review each Friday. Live Outlook draft creation is deferred beyond the initial four phases.
@@ -89,7 +96,7 @@ Issue key, summary, issue type, priority, status and status category, created, r
 ### 4.5 Sprint data
 From the Jira Agile API for the configured Scrum board: the active sprint (name, goal, start, end), its issues with story points and status category, membership-change history, and closed sprints for velocity. Sprint membership additions after sprint start define added scope; issue creation time alone does not. Missing required membership or point history makes affected metrics unavailable.
 
-### 4.6 RAID, dependencies and decisions
+### 4.6 RAID, dependencies and decisions (OUT OF SCOPE for prototype)
 Source is a Confluence page maintained by hand. It must contain one table with these columns:
 
 | ID | Type | Description | Severity | Owner | Status | Mitigation / next step | Due |
@@ -173,7 +180,7 @@ Problems are counted separately from incidents: reported means created in the re
 11. Blockers (Blocked status items, with keys and summaries)
 12. Next steps
 
-### 6.2 Email summary
+### 6.2 Email summary (OUT OF SCOPE for prototype)
 HTML body with overall status, KPI row, key messages, SLA table, top risks, decisions needed and next steps; the deck is attached. A plain-text alternative is included.
 
 ### 6.3 Commentary
@@ -269,7 +276,7 @@ versions.
 - Share only transport contracts, validation schemas and genuinely common types through `packages/shared/`; do not import backend implementation into the frontend.
 - Format consistently, lint changed files, validate API inputs at boundaries, and propagate errors with actionable context. Do not silently swallow exceptions or log credentials or sensitive Jira content.
 
-## 8. Scheduling and delivery
+## 8. Scheduling and delivery (OUT OF SCOPE for prototype; manual runs only)
 - Docker Compose runs the React frontend, Express API, worker and PostgreSQL 15.20. PostgreSQL uses a persistent volume, health checks, and versioned migrations.
 - Windows Task Scheduler invokes a host-local PowerShell launcher each Friday at 18:00 using the `India Standard Time` zone. The launcher checks Docker readiness, starts or reuses PostgreSQL/backend/worker services, waits up to 120 seconds for readiness, and uses a local backend enqueue command rather than an unauthenticated scheduling endpoint.
 - Enable "run as soon as possible after a missed start," ignore overlapping launcher instances, and retry a failed launcher at most three times, five minutes apart. If several weekly runs were missed, enqueue only the latest missed reporting period.

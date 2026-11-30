@@ -5,6 +5,31 @@
 **Status**: Draft
 **Input**: User-provided requirements in `spec/project_spec.md`
 
+## Prototype Scope Reduction (2026-11-30)
+
+To fit available time and AI capacity, the remaining delivery is a working prototype
+of 18 tasks (see [tasks.md](./tasks.md)). The following are **OUT OF SCOPE
+(prototype)**. Do not implement, test, or claim them as delivered:
+
+- Outlook draft creation, the Windows Outlook bridge, draft attempt records, and the
+  draft API/UI (User Story 3, UI Screen 6, FR-013, SC-003, SC-004, and the
+  `outlook-drafts` endpoints).
+- Email summary building: HTML and plain-text email artifacts (F5-03). The PowerPoint
+  deck and metrics JSON are the stakeholder outputs.
+- Task Scheduler launcher, the Friday 18:00 IST trigger, and catch-up (User Story 7;
+  F7-02). Runs are triggered manually; the durable worker (F7-01) is in scope.
+- Confluence RAID retrieval and RAID RAG (User Story 6; F4-01, F4-02). The deck shows
+  RAID as "Out of scope for prototype", never as zero.
+- Private workload view, snapshots, and API (User Story 8, UI Screen 8, FR-016, SC-013,
+  F6-01, F6-02, `GET /api/v1/workload`).
+- Accessibility and operational documentation, the full release gate, accuracy,
+  performance, and backup/restore verification (FE-04, TEST-02 through TEST-07).
+  Owner-approved retention values remain the reference for later work.
+
+In scope: configuration, run lifecycle, Jira incident/SLA/sprint and Problem/Service
+Request metrics, the PowerPoint deck and metrics JSON, commentary with review and
+approval, durable worker processing, and an integrated mock run through the UI/API.
+
 ## Summary
 
 The application helps the L3 Support Project Manager prepare a consistent weekly
@@ -85,7 +110,7 @@ updated commentary appears in the preview and outputs.
    `reviewed` to `approved`, with the `manager` principal and timestamp
    recorded for each current state; an `incomplete` run cannot be approved.
 
-### User Story 3 - Create an Outlook draft for manager delivery (Deferred)
+### User Story 3 - Create an Outlook draft for manager delivery (Deferred) — OUT OF SCOPE (prototype)
 
 As the Project Manager, I want the reviewed email summary and deck placed in an
 Outlook draft, so that I can inspect the recipient-facing content and decide
@@ -172,7 +197,7 @@ velocity, and blocker calculations.
    **Then** the missing data is reported clearly and no invented sprint metric
    is shown.
 
-### User Story 6 - Include RAID information from Confluence (Priority: P2)
+### User Story 6 - Include RAID information from Confluence (Priority: P2) — OUT OF SCOPE (prototype)
 
 As the Project Manager, I want the report to include risks, assumptions, issues,
 dependencies, and decisions from the maintained Confluence page, so that
@@ -197,7 +222,7 @@ actionable validation errors.
 3. **Given** an open high-severity risk or issue, **When** RAID exposure is
    assessed, **Then** it contributes to the configured RAG assessment.
 
-### User Story 7 - Generate reports on a weekly schedule (Priority: P2)
+### User Story 7 - Generate reports on a weekly schedule (Priority: P2) — OUT OF SCOPE (prototype)
 
 As the Project Manager, I want report generation to run every Friday at 18:00
 IST, so that a report run and its artifacts are ready for my review without
@@ -221,7 +246,7 @@ mock data, and verify the dated report run, output location, and visible status.
    scheduled run executes, **Then** its failure is visible and no
    success-shaped partial report is produced.
 
-### User Story 8 - Produce a private manager workload view (Priority: P3)
+### User Story 8 - Produce a private manager workload view (Priority: P3) — OUT OF SCOPE (prototype)
 
 As the Project Manager, I want a separate private per-person workload and
 throughput view, so that I can manage team capacity without disclosing
@@ -311,7 +336,7 @@ partial results as successful.
 - Shows artifact type, generation time, and associated report run.
 - Does not expose filesystem paths or allow arbitrary file access.
 
-### 6. Outlook Draft Confirmation and Result (Deferred)
+### 6. Outlook Draft Confirmation and Result (Deferred) — OUT OF SCOPE (prototype)
 
 - Deferred beyond the initial four phases. No draft action or live bridge is
   available in the initial release.
@@ -330,7 +355,7 @@ partial results as successful.
   not edited in the web UI. Credentials remain in protected backend runtime
   secret storage.
 
-### 8. Private Workload (Priority: P3)
+### 8. Private Workload (Priority: P3) — OUT OF SCOPE (prototype)
 
 - Shows per-person workload and throughput only to an authorized manager.
 - Is visually and operationally separate from stakeholder report sections.
@@ -457,9 +482,9 @@ local account or administrator.
 | `PUT /api/v1/report-runs/{runId}/commentary` | `{ "highlights": ["..."], "nextSteps": ["..."] }` | Validates and appends a manager commentary revision; returns saved values, revision ID, and update time |
 | `GET /api/v1/report-runs/{runId}/artifacts` | Run ID in path | Artifact metadata: ID, type, filename, content type, generation time, and size; never a local filesystem path |
 | `GET /api/v1/report-runs/{runId}/artifacts/{artifactId}/content` | Run and artifact IDs in path | Streams only the artifact associated with that run after access checks; never allows arbitrary path selection |
-| `POST /api/v1/report-runs/{runId}/outlook-drafts` | Deferred; not available in the initial four phases | Reserved for a later approved Outlook integration; no draft is created in the initial release |
-| `GET /api/v1/report-runs/{runId}/outlook-drafts` | Deferred; not available in the initial four phases | Reserved for a later approved Outlook integration |
-| `GET /api/v1/workload?period=` | Authenticated session and reporting period | Private workload aggregate loaded from separate persisted workload records; never returns stakeholder-report content |
+| `POST /api/v1/report-runs/{runId}/outlook-drafts` | OUT OF SCOPE (prototype); deferred, not available in the initial four phases | Reserved for a later approved Outlook integration; no draft is created in the initial release |
+| `GET /api/v1/report-runs/{runId}/outlook-drafts` | OUT OF SCOPE (prototype); deferred, not available in the initial four phases | Reserved for a later approved Outlook integration |
+| `GET /api/v1/workload?period=` | OUT OF SCOPE (prototype). Authenticated session and reporting period | Private workload aggregate loaded from separate persisted workload records; never returns stakeholder-report content |
 
 All API routes except `GET /health` and `POST /auth/session` require an
 authenticated manager session. Every state-changing request must pass an exact
@@ -864,7 +889,7 @@ issue-type or terminal-status mappings makes affected counts unavailable.
 
 ## Operational Policies
 
-### Worker and Windows Task Scheduler
+### Worker and Windows Task Scheduler (OUT OF SCOPE for prototype except durable worker leases)
 
 The worker runs as a Docker Compose service and consumes durable PostgreSQL
 jobs. Windows Task Scheduler runs under the current Windows manager and invokes
@@ -996,7 +1021,7 @@ container storage is not guaranteed and must not be claimed.
 - **FR-007**: The system MUST normalize issue types, production markers,
   priorities, statuses, and status transitions according to documented
   configuration and mappings.
-- **FR-008**: The system MUST read and validate the configured Confluence RAID
+- **FR-008 (OUT OF SCOPE for prototype)**: The system MUST read and validate the configured Confluence RAID
   table, and report actionable errors for invalid or missing required content.
 - **FR-009**: The system MUST calculate area and overall RAG statuses using
   configured thresholds and clearly expose the basis for each status.
@@ -1010,15 +1035,15 @@ container storage is not guaranteed and must not be claimed.
   affected run.
 - **FR-012**: The system MUST preserve earlier report runs and outputs when a
   report is regenerated.
-- **FR-013 (Deferred beyond the initial four phases)**: If Outlook draft
+- **FR-013 (OUT OF SCOPE for prototype; deferred beyond the initial four phases)**: If Outlook draft
   creation is approved in a later scope, the system MUST create a draft with
   the reviewed email body and deck attached only after an explicit manager
   action. The system MUST NOT send the stakeholder email automatically.
-- **FR-014**: The system MUST support scheduled generation every Friday at
+- **FR-014 (OUT OF SCOPE for prototype)**: The system MUST support scheduled generation every Friday at
   18:00 IST using Windows Task Scheduler and the documented catch-up behavior.
 - **FR-015**: The system MUST keep stakeholder output at team aggregate level;
   ticket keys and summaries may appear only for SLA breaches and blockers.
-- **FR-016**: The system MUST persist per-person workload and throughput data
+- **FR-016 (OUT OF SCOPE for prototype)**: The system MUST persist per-person workload and throughput data
   separately from stakeholder report data and expose it only through the
   authorized manager-only web/API view. It MUST NOT include this data in
   stakeholder artifacts.
@@ -1105,8 +1130,8 @@ claimed Windows username.
 | `report_metrics` | `report_run_id`, `schema_version`, `generated_at`, aggregate `metrics_json` (JSONB), source-query/calculation provenance, data availability indicators | Zero or one per run; failed runs may not have metrics. Payload must not contain raw issue histories. Ticket keys and summaries are permitted only for documented SLA breach and blocker details. |
 | `report_commentary_revisions` | `id`, `report_run_id`, `revision_number`, `highlights` (JSONB string array), `next_steps` (JSONB string array), `created_at`, `created_by` | Append-only revisions, ordered per run; the current revision is returned by the commentary endpoint and prior revisions remain auditable. |
 | `report_artifacts` | `id`, `report_run_id`, nullable `commentary_revision_id`, `artifact_type` (`powerpoint`, `email_html`, `email_text`, `metrics`), `storage_key`, `filename`, `content_type`, `size_bytes`, `checksum`, `generated_at`, `availability` (`available`/`expired`/`purge_pending`) | Many artifacts may belong to one run. Store content in controlled local storage; DB holds metadata and an application-controlled relative storage key, never an arbitrary user path. Publish only complete, validated artifacts as `available`; each identifies the commentary revision used, when applicable. Artifact expiry follows its run's 12-month retention. |
-| `workload_snapshots` | `id`, `period_start`, `period_end`, `generated_at`, `schema_version`, `members` (JSONB rows of `assignee_id`, `display_name`, `assigned_open_count`, `completed_count`, nullable `completed_story_points`), source provenance, data-availability indicators, `retention_expires_at` | Stored separately from stakeholder report records and artifacts; manager-only access. No issue keys, summaries, links, or raw source records. The owner-approved initial retention is 90 days from generation, independently enforced. |
-| `outlook_draft_attempts` (deferred) | `id`, `report_run_id`, `requested_at`, `completed_at`, `status`, safe `failure_code`, optional non-secret bridge reference | Not created or used in the initial four phases. If the integration is later approved, record outcome, not email body, credentials, or unnecessary recipient data; success means a draft was created, not sent. |
+| `workload_snapshots` (OUT OF SCOPE for prototype) | `id`, `period_start`, `period_end`, `generated_at`, `schema_version`, `members` (JSONB rows of `assignee_id`, `display_name`, `assigned_open_count`, `completed_count`, nullable `completed_story_points`), source provenance, data-availability indicators, `retention_expires_at` | Stored separately from stakeholder report records and artifacts; manager-only access. No issue keys, summaries, links, or raw source records. The owner-approved initial retention is 90 days from generation, independently enforced. |
+| `outlook_draft_attempts` (OUT OF SCOPE; deferred) | `id`, `report_run_id`, `requested_at`, `completed_at`, `status`, safe `failure_code`, optional non-secret bridge reference | Not created or used in the initial four phases. If the integration is later approved, record outcome, not email body, credentials, or unnecessary recipient data; success means a draft was created, not sent. |
 
 #### Persistence and Privacy Rules
 
@@ -1143,11 +1168,11 @@ claimed Windows username.
 - **SC-002**: A complete weekly report run for one reporting week finishes in
   under five minutes, excluding time spent waiting for external service
   availability.
-- **SC-003 (Deferred beyond the initial four phases)**: If Outlook draft
+- **SC-003 (OUT OF SCOPE for prototype; deferred beyond the initial four phases)**: If Outlook draft
   creation is approved in a later scope, the manager can review a generated
   report and create a draft containing the correct email body and deck
   attachment.
-- **SC-004**: No stakeholder email is sent by the application without a
+- **SC-004 (OUT OF SCOPE for prototype)**: No stakeholder email is sent by the application without a
   subsequent manual send action by the manager in Outlook.
 - **SC-005**: Every reported metric can be traced to its reporting window,
   source query, and calculation in the run's audit data.
@@ -1174,7 +1199,7 @@ claimed Windows username.
   exclusion of credentials and raw Jira issue histories.
 - **SC-012**: Problem and Service Request metrics appear in their specified
   report locations and are not incorrectly classified as incident SLA results.
-- **SC-013**: Workload snapshots are persisted separately, are accessible only
+- **SC-013 (OUT OF SCOPE for prototype)**: Workload snapshots are persisted separately, are accessible only
   through the manager-only web/API view, expire under their owner-approved
   90-day retention policy, and are absent from stakeholder artifacts.
 

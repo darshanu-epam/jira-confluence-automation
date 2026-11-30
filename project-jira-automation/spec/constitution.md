@@ -1,5 +1,14 @@
 # Project Constitution
 
+## Prototype Scope Note (2026-11-30)
+
+For the prototype, the following are **OUT OF SCOPE**: Outlook draft creation and
+the Windows Outlook bridge, email summary building, Task Scheduler scheduling, and
+Confluence RAID retrieval/RAG and the private workload view. Principles below that
+mention these items are retained as constraints for any later approved scope; they
+do not require implementation in the prototype. The stakeholder outputs are the
+PowerPoint deck and metrics JSON.
+
 ## Project Identity and Purpose
 
 - **Project name:** Jira/Confluence L3 Support Reporting Web Application.

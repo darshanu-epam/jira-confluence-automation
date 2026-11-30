@@ -1,10 +1,54 @@
 # Implementation Tasks
 
-**Status:** In progress; 7 of 45 tasks accepted after verification
+**Status:** In progress; 7 of 45 tasks accepted; prototype reduced to 18 remaining tasks
 **Baseline:** [plan.md](./plan.md) and [specification.md](./specification.md)
 **Convention:** A task is complete only when its acceptance criteria pass and
 its specification traceability is recorded. Do not start a later feature slice
 until the preceding slice is accepted.
+
+## Prototype Scope Reduction (2026-11-30)
+
+To fit available time and AI capacity, the remaining work is reduced to a working
+prototype of **18 tasks** (from 38). Tasks marked **OUT OF SCOPE (prototype)** are
+not started. Tasks marked **MERGED** are not separate work; their in-scope criteria
+are carried by the named task.
+
+Prototype task order:
+
+| # | Task | Content |
+|---|---|---|
+| 1 | BE-03 | Migrations and database access |
+| 2 | BE-04 | Foundational persistence schema |
+| 3 | BE-05 | API contracts and middleware |
+| 4 | BE-06 | Health and local request protections |
+| 5 | FE-01 | React/Vite tooling, shell, routing, typed API client (absorbs FE-02, FE-03) |
+| 6 | F1-01 | Database-backed configuration |
+| 7 | F1-02 | Run lifecycle and history API |
+| 8 | F1-03 | Run and generation UI |
+| 9 | F2-01 | Jira client and normalization |
+| 10 | F2-02 | Incident metrics and reporting windows |
+| 11 | F2-03 | SLA calculations |
+| 12 | F2-04 | Problem/Service Request counts and metrics API (absorbs F2-05) |
+| 13 | F3-01 | Sprint metrics |
+| 14 | F5-01 | Report model and deck content |
+| 15 | F5-02 | PowerPoint deck, metrics JSON, artifact storage and download (absorbs F5-04) |
+| 16 | F5-05 | Commentary, review/approval API and UI (absorbs F5-06) |
+| 17 | F7-01 | Durable worker job processing |
+| 18 | TEST-01 | Clean-environment integration flow |
+
+Out of scope (20 remaining tasks not started): FE-02 and FE-03 (merged), FE-04,
+F2-05 (merged), F4-01, F4-02, F5-03, F5-04 (merged), F5-06 (merged), F6-01,
+F6-02, F7-02, TEST-02 through TEST-07, OUT-01, OUT-02.
+
+Scope rules:
+
+- Outlook draft creation, the Windows bridge, and email summary building are out of
+  scope. The deck and metrics JSON are the prototype's stakeholder outputs.
+- Task Scheduler scheduling is out of scope; runs are triggered manually. The durable
+  worker (F7-01) is in scope.
+- RAID and workload are out of scope. The deck shows RAID and workload as "Out of
+  scope for prototype", never as zero.
+- Phase gates apply to in-scope tasks only.
 
 ## Dependency and Scope Rules
 
@@ -221,7 +265,7 @@ Acceptance criteria:
 - [ ] Frontend bundle contains no Jira, Confluence, database, or bridge
   credentials.
 
-### FE-02 — Implement application shell and route map
+### FE-02 — Implement application shell and route map — MERGED into FE-01
 
 **Depends on:** FE-01
 **Trace:** FR-001, FR-021; SC-009
@@ -236,7 +280,7 @@ Acceptance criteria:
   render mock values as production metrics.
 - [ ] Route smoke tests cover all listed destinations.
 
-### FE-03 — Add typed API client shell
+### FE-03 — Add typed API client shell — MERGED into FE-01
 
 **Depends on:** FE-01, BE-05, BE-06
 **Trace:** FR-021, FR-022; SC-009, SC-010
@@ -250,7 +294,7 @@ Acceptance criteria:
 - [ ] Client tests cover success, validation error, unavailable service, and
   timeout behavior.
 
-### FE-04 — Meet shell-level accessibility expectations
+### FE-04 — Meet shell-level accessibility expectations — OUT OF SCOPE (prototype)
 
 **Depends on:** FE-02
 **Trace:** FR-021; SC-009
@@ -262,8 +306,8 @@ Acceptance criteria:
 - [ ] Shared controls have accessible names and visible focus indicators.
 - [ ] A documented accessibility smoke check passes for each shell route.
 
-**Phase 2 gate:** FE-01 through FE-04 are accepted; every specification screen
-has a navigable shell and safe shared states.
+**Phase 2 gate (prototype):** FE-01 is accepted; every in-scope screen has a
+navigable shell and safe shared states.
 
 ## Phase 3 — Feature Implementation (One Feature at a Time)
 
@@ -383,7 +427,7 @@ Acceptance criteria:
 - [ ] Counts are returned in the report model for inclusion in the deck.
 - [ ] Fixtures verify no accidental inclusion in incident/SLA totals.
 
-### F2-05 — Expose Jira metrics and provenance API
+### F2-05 — Expose Jira metrics and provenance API — MERGED into F2-04
 
 **Depends on:** F2-02, F2-03, F2-04, BE-05
 **Trace:** FR-018, FR-020, FR-022; SC-005, SC-010
@@ -412,7 +456,7 @@ Acceptance criteria:
 - [ ] Tests cover missing active sprint, missing points, removed/added issues,
   incomplete history, and RAG edges.
 
-### F4-01 — Implement Confluence RAID retrieval and validation
+### F4-01 — Implement Confluence RAID retrieval and validation — OUT OF SCOPE (prototype)
 
 **Depends on:** F3-01
 **Trace:** FR-008, FR-017, FR-020; SC-008
@@ -426,7 +470,7 @@ Acceptance criteria:
   rows are not silently omitted.
 - [ ] Sanitized valid/invalid fixtures pass without live credentials.
 
-### F4-02 — Implement RAID exposure and RAG
+### F4-02 — Implement RAID exposure and RAG — OUT OF SCOPE (prototype)
 
 **Depends on:** F4-01, F3-01
 **Trace:** FR-009, FR-018, FR-020; SC-005, SC-008
@@ -457,7 +501,7 @@ Acceptance criteria:
   per-person workload is excluded.
 - [ ] Model schema is versioned and fixture-tested.
 
-### F5-02 — Generate PowerPoint deck
+### F5-02 — Generate PowerPoint deck (absorbs metrics JSON and artifact storage from F5-04)
 
 **Depends on:** F5-01
 **Trace:** FR-010, FR-015, FR-024; SC-003, SC-007, SC-012
@@ -472,7 +516,7 @@ Acceptance criteria:
   outside allowed breach/blocker details.
 - [ ] A representative deck passes a documented visual inspection.
 
-### F5-03 — Generate HTML and plain-text email summaries
+### F5-03 — Generate HTML and plain-text email summaries — OUT OF SCOPE (prototype; email)
 
 **Depends on:** F5-01
 **Trace:** FR-010, FR-015; SC-003, SC-007
@@ -486,7 +530,7 @@ Acceptance criteria:
 - [ ] Rendering tests validate required content, safe escaping, and non-empty
   output.
 
-### F5-04 — Generate metrics artifact and controlled artifact storage
+### F5-04 — Generate metrics artifact and controlled artifact storage — MERGED into F5-02
 
 **Depends on:** F5-01, F5-02, F5-03, BE-04
 **Trace:** FR-010, FR-018, FR-023; SC-005, SC-011
@@ -521,7 +565,7 @@ Acceptance criteria:
 - [ ] API tests cover forbidden transitions, revision history, and
   stale-artifact behavior.
 
-### F5-06 — Implement report review and artifact UI
+### F5-06 — Implement report review and artifact UI — MERGED into F5-05
 
 **Depends on:** F5-02, F5-03, F5-04, F5-05, FE-03
 **Trace:** FR-001, FR-011, FR-012, FR-021; SC-003, SC-009
@@ -538,7 +582,7 @@ Acceptance criteria:
   run and reveals no local filesystem path.
 - [ ] Outlook draft action is absent or disabled for the four-phase release.
 
-### F6-01 — Implement workload aggregation and persistence
+### F6-01 — Implement workload aggregation and persistence — OUT OF SCOPE (prototype)
 
 **Depends on:** F5-06
 **Trace:** FR-016, FR-023; SC-007, SC-011
@@ -552,7 +596,7 @@ Acceptance criteria:
 - [ ] Storage and retention tests verify the configured retention policy and
   safe deletion.
 
-### F6-02 — Implement workload API and UI
+### F6-02 — Implement workload API and UI — OUT OF SCOPE (prototype)
 
 **Depends on:** F6-01
 **Trace:** FR-016, FR-021, FR-022; SC-009, SC-010
@@ -581,7 +625,7 @@ Acceptance criteria:
 - [ ] Manual and scheduled jobs call the same application/domain services.
 - [ ] Worker restart recovers abandoned work without duplicating a report.
 
-### F7-02 — Implement Task Scheduler launcher and catch-up
+### F7-02 — Implement Task Scheduler launcher and catch-up — OUT OF SCOPE (prototype)
 
 **Depends on:** F7-01, BE-02
 **Trace:** FR-014, FR-017; SC-008
@@ -597,8 +641,9 @@ Acceptance criteria:
 - [ ] Controlled-clock tests cover on-time, missed, duplicate, unavailable
   service, and retry-exhaustion cases.
 
-**Phase 3 gate:** F1–F7 feature gates pass in order. Each feature has its
-focused automated tests, API/UI behavior, persistence, and privacy checks.
+**Phase 3 gate (prototype):** F1-01 through F1-03, F2-01 through F2-04, F3-01,
+F5-01, F5-02, F5-05, and F7-01 pass in order. Each has focused automated tests,
+API/UI behavior, and persistence checks.
 
 ## Phase 4 — Integration and Testing
 
@@ -620,7 +665,7 @@ Acceptance criteria:
   commentary revisions, and artifact lineage are visible and consistent.
 - [ ] Manual and scheduled job paths share the same report behavior.
 
-### TEST-02 — Verify data accuracy against approved expected results
+### TEST-02 — Verify data accuracy against approved expected results — OUT OF SCOPE (prototype)
 
 **Depends on:** TEST-01, PRE-03, PRE-05
 **Trace:** FR-004–FR-009, FR-018, FR-024; SC-001, SC-005, SC-012
@@ -634,7 +679,7 @@ Acceptance criteria:
 - [ ] Every discrepancy is resolved or recorded as an accepted limitation
   before release.
 
-### TEST-03 — Verify privacy, local security, and secret handling
+### TEST-03 — Verify privacy, local security, and secret handling — OUT OF SCOPE (prototype)
 
 **Depends on:** TEST-01, F5-02, F5-03, F5-04, F6-01, F6-02
 **Trace:** FR-015, FR-016, FR-019, FR-022; SC-007, SC-010, SC-011
@@ -650,7 +695,7 @@ Acceptance criteria:
 - [ ] Stakeholder artifacts contain no per-person workload and no issue
   details outside permitted breach/blocker content.
 
-### TEST-04 — Verify performance target
+### TEST-04 — Verify performance target — OUT OF SCOPE (prototype)
 
 **Depends on:** TEST-01, PRE-05
 **Trace:** SC-002
@@ -663,7 +708,7 @@ Acceptance criteria:
 - [ ] Any failure to meet the threshold has a measured bottleneck and an
   approved remediation or waiver.
 
-### TEST-05 — Verify backup, restore, retention, and recovery
+### TEST-05 — Verify backup, restore, retention, and recovery — OUT OF SCOPE (prototype)
 
 **Depends on:** TEST-01, F1-01, F1-02, F5-04, F6-01, F7-01
 **Trace:** FR-012, FR-017, FR-023; SC-011
@@ -677,7 +722,7 @@ Acceptance criteria:
 - [ ] Worker restart and migration recovery procedures are documented and
   exercised.
 
-### TEST-06 — Complete accessibility and operational documentation
+### TEST-06 — Complete accessibility and operational documentation — OUT OF SCOPE (prototype)
 
 **Depends on:** TEST-01
 **Trace:** FR-021; SC-009
@@ -690,7 +735,7 @@ Acceptance criteria:
   Task Scheduler setup, recovery, upgrade, backup, and data deletion.
 - [ ] Known limitations, including deferred Outlook integration, are stated.
 
-### TEST-07 — Approve release readiness
+### TEST-07 — Approve release readiness — OUT OF SCOPE (prototype)
 
 **Depends on:** TEST-02, TEST-03, TEST-04, TEST-05, TEST-06
 **Trace:** SC-001–SC-012
@@ -709,7 +754,7 @@ Acceptance criteria:
 These tasks are not part of Phases 1–4 and remain blocked until scope is
 reopened.
 
-### OUT-01 — Approve Windows bridge and recipient requirements
+### OUT-01 — Approve Windows bridge and recipient requirements — OUT OF SCOPE (prototype)
 
 **Depends on:** TEST-07 plus renewed scope approval
 
@@ -721,7 +766,7 @@ Acceptance criteria:
 - [ ] Security review confirms the bridge is not exposed beyond the local
   application environment.
 
-### OUT-02 — Implement and validate draft-only integration
+### OUT-02 — Implement and validate draft-only integration — OUT OF SCOPE (prototype)
 
 **Depends on:** OUT-01
 **Trace:** FR-013, FR-017; SC-003, SC-004

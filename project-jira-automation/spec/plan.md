@@ -7,6 +7,23 @@
 [constitution.md](./constitution.md), and product details in
 [project_spec.md](./project_spec.md).
 
+## Prototype Scope Reduction (2026-11-30)
+
+To fit available time and AI capacity, the remaining delivery is a working prototype
+of 18 tasks (see [tasks.md](./tasks.md)). OUT OF SCOPE (prototype):
+
+- Outlook draft integration, the Windows bridge, and email summary building.
+- Task Scheduler launcher and catch-up (Feature F7 scheduled jobs). The durable worker
+  is in scope.
+- Confluence RAID and RAID RAG (Feature F4).
+- Private workload web/API (Feature F6).
+- Accessibility/operational documentation and the full M4 release gate; only TEST-01
+  remains in Phase 4.
+
+The prototype delivers configuration, run lifecycle, Jira incident/SLA/sprint and
+Problem/Service Request metrics, a PowerPoint deck and metrics JSON, commentary with
+review and approval, durable worker processing, and an integrated mock run.
+
 ## 1. Purpose and Delivery Boundary
 
 This plan organizes delivery into the four requested phases while retaining the
@@ -433,7 +450,7 @@ database, worker, UI, reports, and scheduled operation.
 - Known limitations are visible; no Outlook bridge, active draft-creation
   action, or draft-creation API endpoint is included or claimed.
 
-## 9. Deferred Follow-on — Outlook Draft Integration
+## 9. Deferred Follow-on — Outlook Draft Integration (OUT OF SCOPE for prototype)
 
 **Milestone O1: Windows Outlook draft integration (not in the four phases)**
 
