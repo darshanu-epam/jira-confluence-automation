@@ -7,11 +7,15 @@
   Cloud and Confluence, including incident/SLA metrics, sprint delivery and RAID
   information; provide a PowerPoint deck and email summary.
 - **Primary user:** The L3 Support Project Manager, who configures and reviews
-  report runs, edits commentary, and initiates Outlook draft creation.
+  report runs and edits commentary.
+- **Initial deployment scope:** One local Windows manager account; multi-user
+  account management and remote access are out of scope.
 - **Report audience:** Executive leadership and client representatives. They
   receive the same stakeholder report and are not application users.
-- **Delivery control:** The application may create an Outlook draft but must
-  never send stakeholder email automatically. The manager reviews and sends it.
+- **Delivery control:** The initial four-phase implementation generates
+  reviewable report artifacts but defers Outlook draft creation. The application
+  must never send stakeholder email automatically. If draft creation is
+  approved in a later scope, the manager reviews and sends it manually.
 
 All specifications, plans, tasks, implementation, and reviews must comply with
 this constitution. The existing Python implementation is legacy/reference during
@@ -78,7 +82,7 @@ project-jira-automation/
   packages/
     shared/
       src/                            # Shared API contracts and validation schemas
-  config/                             # Non-secret report configuration/examples
+  config/                             # Sanitized bootstrap/examples; PostgreSQL owns active settings
   data/
     output/                           # Generated dated reports; git-ignored
   spec/
@@ -94,10 +98,13 @@ project-jira-automation/
 ```
 
 The Docker Compose application services are frontend, backend, worker, and
-PostgreSQL. The Outlook bridge runs on the Windows host, not as a Linux
-container. Keep root-level manifests and configuration limited to workspace-wide
-tooling; each app owns its implementation and package manifest. Keep generated
-reports, local secrets, and real customer data out of source control.
+PostgreSQL. PostgreSQL is the source of truth for application and report
+configuration; files under `config/` are sanitized bootstrap/examples, not the
+active configuration store. The Outlook bridge, if approved for a later scope,
+runs on the Windows host, not as a Linux container. Keep root-level manifests
+and configuration limited to workspace-wide tooling; each app owns its
+implementation and package manifest. Keep generated reports, local secrets,
+and real customer data out of source control.
 
 ## Coding Standards
 
@@ -154,6 +161,10 @@ reports, local secrets, and real customer data out of source control.
 - Use the exact versions in **Mandated Technology Stack**; version changes
   require a reviewed specification amendment.
 - PostgreSQL runs as a Docker Compose service for application persistence.
+- PostgreSQL is the source of truth for non-secret application and report
+  configuration, including configuration revisions and effective per-run
+  snapshots. Keep credentials and other secret values in protected backend
+  runtime secret storage; never store them as plaintext database configuration.
 - Keep presentation, HTTP/API handling, business rules, integrations, persistence,
   and report rendering in distinct modules with explicit interfaces.
 - The frontend must access Jira and Confluence only through the backend; browser
@@ -177,20 +188,22 @@ reports, local secrets, and real customer data out of source control.
   frontend.
 - Stakeholder reports contain aggregates; ticket keys and summaries are limited
   to SLA breaches and blockers.
-- Per-person workload data is a separate, manager-only output and must never be
-  included in stakeholder decks, emails, or broadly accessible API responses.
+- Per-person workload data is persisted separately and exposed only through the
+  manager-only web/API view. It must never be included in stakeholder decks,
+  emails, or broadly accessible API responses.
 - Persist only data needed for the documented workflow. Protect database access,
   report files, and backups; do not commit real customer or issue data.
 
 ### 5. Human Approval Before External Delivery
 
-- Report generation creates reviewable drafts; no feature may send stakeholder
-  email automatically.
-- Sending is limited to creating an Outlook draft for the manager to inspect and
-  send manually.
+- Report generation creates reviewable report artifacts; no feature may send
+  stakeholder email automatically.
+- The initial four-phase scope requires explicit manager review and approval but
+  defers Outlook draft creation. If draft creation is approved in a later
+  scope, it may only create a draft for the manager to inspect and send manually.
 - Outlook desktop COM automation must run in a Windows-hosted process, not in a
-  Linux container. Any bridge between the containerized app and Windows host
-  must be authenticated and restricted to the local environment.
+  Linux container. Any later bridge between the containerized app and Windows
+  host must be authenticated and restricted to the local environment.
 
 ### 6. Secure, Validated Interfaces
 
@@ -228,14 +241,17 @@ reports, local secrets, and real customer data out of source control.
 
 ### 9. Reproducible Local Environment
 
-- Docker Compose must define the frontend, backend, and PostgreSQL 15 services
-  with explicit health/readiness checks and persistent database storage.
+- Docker Compose must define the frontend, backend, worker, and PostgreSQL 15
+  services with explicit health/readiness checks and persistent database
+  storage. Windows Task Scheduler may trigger work through a host-local
+  enqueue operation; the worker consumes durable jobs.
 - Database schema changes must use versioned migrations and be safe to apply to
   an existing development database.
 - Secrets and generated report outputs must be excluded from version control.
 - Windows Task Scheduler may trigger the scheduled workflow; the application must
-  fail visibly if required host services, such as the Outlook bridge, are
-  unavailable.
+  fail visibly if required host services are unavailable. The Outlook bridge is
+  not required in the initial four phases and is checked only if a later scope
+  approves that integration.
 
 ## Governance
 
