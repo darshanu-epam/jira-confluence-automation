@@ -1,0 +1,51 @@
+{
+  "servers": {
+    "echo-windows": {
+      "command": "powershell",
+      "args": [
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "C:\\workspace\\hello-genai\\mcp-echo.ps1"
+      ],
+      "type": "stdio",
+      "tools": [
+        "*"
+      ]
+    },
+    "filesystem": {
+      "command": "cmd",
+      "args": [
+        "/c",
+        "npx",
+        "-y",
+        "@modelcontextprotocol/server-filesystem",
+        "C:\\workspace\\hello-genai"
+      ],
+      "type": "stdio",
+      "tools": [
+        "*"
+      ]
+    },
+    "github": {
+      "type": "http",
+      "url": "https://api.githubcopilot.com/mcp/",
+      "tools": [
+        "*"
+      ]
+    },
+    "chrome-devtools": {
+      "command": "cmd",
+      "args": [
+        "/c",
+        "npx",
+        "-y",
+        "chrome-devtools-mcp@latest"
+      ],
+      "type": "stdio",
+      "tools": [
+        "*"
+      ]
+    }
+  }
+}
