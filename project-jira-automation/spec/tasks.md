@@ -1,0 +1,736 @@
+# Implementation Tasks
+
+**Status:** Proposed; all tasks are pending
+**Baseline:** [plan.md](./plan.md) and [specification.md](./specification.md)
+**Convention:** A task is complete only when its acceptance criteria pass and
+its specification traceability is recorded. Do not start a later feature slice
+until the preceding slice is accepted.
+
+## Dependency and Scope Rules
+
+- `Depends on: —` means no task prerequisite. Otherwise, every listed task must
+  be accepted first.
+- Phase 1 establishes the backend, database, and API skeleton. Phase 2
+  establishes the frontend shell and routing. Feature behavior is implemented
+  in Phase 3, one vertical feature at a time. Phase 4 performs cross-feature
+  integration and release testing.
+- The Windows Outlook bridge is deferred. Its tasks are gated on renewed scope
+  approval and are not required to complete Phases 1–4.
+- Raw credentials remain in protected runtime secret storage, not plaintext
+  PostgreSQL rows. PostgreSQL stores application/business configuration and
+  per-run configuration revisions/snapshots.
+- “Current Windows manager” means the single local application user for this
+  release; it does not introduce user provisioning or remote access.
+
+## Pre-Phase — Baseline Readiness
+
+### PRE-01 — Reconcile approved answers into governing specifications
+
+**Depends on:** —
+**Trace:** Plan M0; all feature requirements
+
+Acceptance criteria:
+
+- [ ] `specification.md` records PostgreSQL as the source of truth for
+  application/business configuration and workload persistence.
+- [ ] Run status, review/approval workflow, commentary revision history,
+  single-user local scope, and inclusive reporting-window endpoints are
+  specified consistently.
+- [ ] Problem and Service Request deck requirements are explicit.
+- [ ] Outlook draft integration is marked deferred for Phases 1–4, with no
+  release claim that it is delivered.
+- [ ] Any constitution changes are reviewed and do not weaken its secret,
+  privacy, or no-automatic-send principles.
+
+### PRE-02 — Approve configuration, identity, and privacy design
+
+**Depends on:** PRE-01
+**Trace:** FR-015, FR-016, FR-019, FR-023; SC-007, SC-010, SC-011
+
+Acceptance criteria:
+
+- [ ] Configuration fields, validation, revisions, bootstrap process, and
+  per-run snapshot contents are documented.
+- [ ] Secret values are excluded from database configuration, API responses,
+  logs, and version control; the approved runtime secret source is documented.
+- [ ] The web application and API are restricted to loopback and the current
+  Windows manager's local workflow; no multi-user or remote-access feature is
+  introduced.
+- [ ] The local trust boundary, same-origin policy, and state-changing request
+  protections are documented and testable.
+- [ ] Workload fields and retention are separated from stakeholder report data.
+
+### PRE-03 — Baseline domain rules and expected examples
+
+**Depends on:** PRE-01
+**Trace:** FR-004–FR-009, FR-020, FR-024; SC-001, SC-005, SC-008, SC-012
+
+Acceptance criteria:
+
+- [ ] Jira production-marker, issue-type, priority, status, story-point, and
+  sprint mappings are identified or explicitly marked as required setup.
+- [ ] Reporting-window endpoints, `asOf` validation, incident counting,
+  reopened counting, response proxy, priority-change behavior, SLA pauses,
+  denominator, and business-calendar behavior have documented examples.
+- [ ] Sprint scope/velocity rules and missing-data behavior are documented.
+- [ ] RAG thresholds have disjoint boundary examples; unavailable required data
+  cannot be treated as zero or as successful completion.
+- [ ] Problem and Service Request counts and their deck locations are listed.
+
+### PRE-04 — Approve operational and API policies
+
+**Depends on:** PRE-01, PRE-02
+**Trace:** FR-014, FR-017, FR-022, FR-023; SC-002, SC-006, SC-010, SC-011
+
+Acceptance criteria:
+
+- [ ] API status/error codes, request validation, pagination limits, polling,
+  idempotency, timeouts, retries, and correlation IDs are documented.
+- [ ] Worker, Task Scheduler, duplicate prevention, catch-up, and restart
+  behavior are documented.
+- [ ] Report/artifact/workload retention, deletion, backup, and restore policies
+  have an owner-approved initial value and lifecycle.
+- [ ] The initial retention values proposed by `plan.md` are either approved or
+  replaced by explicit values before production acceptance.
+
+### PRE-05 — Establish acceptance fixtures and release boundary
+
+**Depends on:** PRE-02, PRE-03, PRE-04
+**Trace:** SC-001–SC-012
+
+Acceptance criteria:
+
+- [ ] A sanitized fixture set and manually checked expected results cover
+  incident, SLA, sprint, RAID, Problem, and Service Request metrics.
+- [ ] The performance test environment/data size and the under-five-minute
+  measurement boundary are documented.
+- [ ] The required automated test suites and release gate are listed.
+- [ ] The Phase 1–4 release boundary explicitly excludes live Outlook draft
+  creation.
+
+## Phase 1 — Backend Setup (Database and API Skeleton)
+
+### BE-01 — Establish backend, worker, and shared-package tooling
+
+**Depends on:** PRE-05
+**Trace:** Constitution — Mandated Technology Stack and Coding Standards
+
+Acceptance criteria:
+
+- [ ] Backend, worker, and shared-package manifests use the mandated versions
+  and commit lockfiles.
+- [ ] TypeScript strict checking is enabled for these packages.
+- [ ] Build, lint, formatting, and focused unit-test commands run successfully
+  from a clean dependency install.
+- [ ] No feature-specific Jira/Confluence calculations are added in this task.
+
+### BE-02 — Create local Docker Compose foundation
+
+**Depends on:** BE-01
+**Trace:** Constitution — Reproducible Local Environment; Plan M1
+
+Acceptance criteria:
+
+- [ ] Compose defines frontend, backend, worker, and PostgreSQL services.
+- [ ] PostgreSQL uses the mandated image/version, has a persistent volume, and
+  is not published to a public network.
+- [ ] Service readiness checks and internal service networking are configured.
+- [ ] Host-published application ports bind to loopback only.
+- [ ] A clean Compose startup and shutdown smoke test passes.
+
+### BE-03 — Establish migration and database access infrastructure
+
+**Depends on:** BE-01, BE-02
+**Trace:** FR-023; SC-011
+
+Acceptance criteria:
+
+- [ ] Versioned migrations can be applied to an empty database and an existing
+  development database.
+- [ ] Database access is isolated behind backend storage/repository modules and
+  uses parameterized queries.
+- [ ] Readiness reports database availability without exposing connection
+  strings or credentials.
+- [ ] Applied migrations are not edited in place; forward changes use new
+  migrations.
+
+### BE-04 — Add foundational persistence schema
+
+**Depends on:** BE-03, PRE-02, PRE-04
+**Trace:** FR-012, FR-023; SC-011
+
+Acceptance criteria:
+
+- [ ] Initial migrations support configuration revisions, report-run identity
+  and status, per-run configuration snapshots, durable job/idempotency metadata,
+  and safe artifact metadata.
+- [ ] Constraints prevent duplicate scheduled-period keys and invalid run
+  lineage/status values.
+- [ ] Raw issue histories and plaintext secrets have no persistence columns or
+  write paths.
+- [ ] Migration tests cover constraints, relationships, and restart/reapply
+  safety.
+
+### BE-05 — Build shared API contracts and middleware skeleton
+
+**Depends on:** BE-01
+**Trace:** FR-022; SC-010
+
+Acceptance criteria:
+
+- [ ] `/api/v1` route registration, shared validation/contracts, safe error
+  middleware, and request IDs are implemented.
+- [ ] Error responses do not include secrets, raw payloads, or local filesystem
+  paths.
+- [ ] The route structure is defined for runs, metrics, commentary, artifacts,
+  status, and workload without returning fabricated success data.
+- [ ] Contract/middleware tests cover invalid input and representative error
+  responses.
+
+### BE-06 — Add health and local request protections
+
+**Depends on:** BE-02, BE-05
+**Trace:** FR-019, FR-022; SC-009, SC-010
+
+Acceptance criteria:
+
+- [ ] Health/readiness endpoints distinguish application and database
+  readiness while returning only safe public details.
+- [ ] Same-origin and state-changing request protections are enabled.
+- [ ] Automated checks confirm the host cannot reach the application through a
+  non-loopback interface.
+- [ ] Failed readiness is visible and does not appear as a successful report
+  operation.
+
+**Phase 1 gate:** BE-01 through BE-06 are accepted; clean build/test and Compose
+smoke checks pass.
+
+## Phase 2 — Frontend Setup (UI Skeleton and Routing)
+
+### FE-01 — Establish React/Vite frontend tooling
+
+**Depends on:** BE-01, BE-02
+**Trace:** Constitution — Mandated Technology Stack and Coding Standards
+
+Acceptance criteria:
+
+- [ ] Frontend uses the mandated React, Vite, plugin, and TypeScript versions.
+- [ ] Strict type checking, build, lint, formatting, and component-test commands
+  pass from a clean install.
+- [ ] Frontend bundle contains no Jira, Confluence, database, or bridge
+  credentials.
+
+### FE-02 — Implement application shell and route map
+
+**Depends on:** FE-01
+**Trace:** FR-001, FR-021; SC-009
+
+Acceptance criteria:
+
+- [ ] Navigation and route shells exist for history, generation, review,
+  commentary, artifacts, configuration/connectivity, and workload.
+- [ ] Shared layout, error boundary, loading, empty, unavailable, and failure
+  components are implemented.
+- [ ] Unimplemented routes clearly identify their pending state and do not
+  render mock values as production metrics.
+- [ ] Route smoke tests cover all listed destinations.
+
+### FE-03 — Add typed API client shell
+
+**Depends on:** FE-01, BE-05, BE-06
+**Trace:** FR-021, FR-022; SC-009, SC-010
+
+Acceptance criteria:
+
+- [ ] Frontend requests use one typed API client and the `/api/v1` base path.
+- [ ] API errors and request IDs are surfaced safely in UI states.
+- [ ] The client does not call Jira/Confluence directly or accept arbitrary
+  query/path inputs.
+- [ ] Client tests cover success, validation error, unavailable service, and
+  timeout behavior.
+
+### FE-04 — Meet shell-level accessibility expectations
+
+**Depends on:** FE-02
+**Trace:** FR-021; SC-009
+
+Acceptance criteria:
+
+- [ ] Navigation and primary shell controls work by keyboard.
+- [ ] Focus moves predictably during route changes and error announcements.
+- [ ] Shared controls have accessible names and visible focus indicators.
+- [ ] A documented accessibility smoke check passes for each shell route.
+
+**Phase 2 gate:** FE-01 through FE-04 are accepted; every specification screen
+has a navigable shell and safe shared states.
+
+## Phase 3 — Feature Implementation (One Feature at a Time)
+
+### F1-01 — Implement database-backed application configuration
+
+**Depends on:** BE-04, BE-05, PRE-02
+**Trace:** FR-007, FR-019, FR-023
+
+Acceptance criteria:
+
+- [ ] Application/business settings are read from PostgreSQL as the source of
+  truth and have validated, versioned revisions.
+- [ ] A host-local bootstrap/admin process can create or update configuration;
+  configuration writes are not exposed through the UI.
+- [ ] Effective non-secret settings are snapshotted for each run; secret
+  material is external and only secret references are persisted.
+- [ ] Invalid required configuration returns actionable errors and cannot
+  create a successful run.
+
+### F1-02 — Implement report-run lifecycle and history API
+
+**Depends on:** F1-01
+**Trace:** FR-001, FR-010, FR-012, FR-017, FR-022; SC-008, SC-011
+
+Acceptance criteria:
+
+- [ ] Runs support `queued`, `running`, `succeeded`, `incomplete`, and `failed`
+  with validated state transitions.
+- [ ] Run creation is asynchronous and idempotent for a repeated request key.
+- [ ] Run history is stably ordered and uses bounded, validated pagination.
+- [ ] Each run records reporting period, source/trigger, safe errors/warnings,
+  configuration revision, and regeneration lineage.
+- [ ] Tests verify unknown run IDs, duplicate requests, invalid transitions,
+  and preservation of prior runs.
+
+### F1-03 — Connect run history and generation UI
+
+**Depends on:** F1-02, FE-03
+**Trace:** FR-001, FR-021; SC-009
+
+Acceptance criteria:
+
+- [ ] The UI displays run period, source mode, status, warning count, and
+  artifact availability from the API.
+- [ ] The manager can submit a live/mock generation request with a validated
+  optional `asOf` value and see queued/running/terminal states.
+- [ ] Failed and incomplete runs are not rendered as successful completed
+  reports.
+- [ ] UI tests cover loading, empty, invalid configuration, failure, and
+  successful mock-run states.
+
+### F2-01 — Implement resilient Jira client and normalization
+
+**Depends on:** F1-03, PRE-03
+**Trace:** FR-002, FR-007, FR-017, FR-020
+
+Acceptance criteria:
+
+- [ ] Jira collection uses explicit field selection, pagination, bounded
+  timeouts, and bounded retry/backoff for transient errors/rate limits.
+- [ ] External payloads are validated and normalized into typed issue,
+  transition, sprint, and assignee records.
+- [ ] Production marker, priority, status, issue-type, and story-point mappings
+  are loaded from database configuration.
+- [ ] Unknown or missing required mappings produce safe warnings or errors,
+  never fabricated metric values.
+- [ ] Sanitized fixtures cover pagination, rate limits, missing fields, and
+  incomplete changelogs without live credentials.
+
+### F2-02 — Implement incident metrics and reporting windows
+
+**Depends on:** F2-01
+**Trace:** FR-004, FR-007, FR-018, FR-020; SC-001, SC-005, SC-008
+
+Acceptance criteria:
+
+- [ ] Current and previous reporting windows use configured IST boundaries,
+  inclusive endpoint behavior, and validated `asOf`.
+- [ ] Reported, addressed, fixed, start/end backlog, reopened, MTTA, MTTR,
+  aging, priority, categories, and week-over-week values match approved
+  examples.
+- [ ] An issue is counted according to the approved once-per-window policy;
+  source query/calculation provenance is retained.
+- [ ] Missing, invalid, zero, and unavailable values are distinct in API
+  results.
+- [ ] Boundary and golden-fixture unit tests pass.
+
+### F2-03 — Implement SLA calculations
+
+**Depends on:** F2-02, PRE-03
+**Trace:** FR-005, FR-018, FR-020; SC-001, SC-005, SC-008
+
+Acceptance criteria:
+
+- [ ] Response/resolution targets and business-hour rules come from validated
+  configuration.
+- [ ] First qualifying response, waiting intervals, priority changes,
+  pending/met/breached outcomes, at-risk cases, and compliance denominators
+  follow approved examples.
+- [ ] Zero applicable cases render as unavailable, not zero-percent compliance.
+- [ ] Breach details include only approved fields and are limited to the
+  documented breach set.
+- [ ] Unit tests cover exact target boundaries, pauses, reopened cases,
+  priority changes, and open-overdue cases.
+
+### F2-04 — Implement Problem and Service Request counts
+
+**Depends on:** F2-01
+**Trace:** FR-024; SC-012
+
+Acceptance criteria:
+
+- [ ] Problem and Service Request records are classified separately from
+  incidents and have no incident SLA calculations.
+- [ ] Reported/fixed/closed/open counts match approved source status and window
+  rules.
+- [ ] Counts are returned in the report model for inclusion in the deck.
+- [ ] Fixtures verify no accidental inclusion in incident/SLA totals.
+
+### F2-05 — Expose Jira metrics and provenance API
+
+**Depends on:** F2-02, F2-03, F2-04, BE-05
+**Trace:** FR-018, FR-020, FR-022; SC-005, SC-010
+
+Acceptance criteria:
+
+- [ ] Metrics API returns typed current/previous window values, availability,
+  warnings, and source-query/calculation provenance.
+- [ ] Permitted breach detail appears in the metrics API; raw issue histories
+  and unrelated issue-level details do not.
+- [ ] Response schemas and safe error cases are contract-tested.
+
+### F3-01 — Implement sprint collection and metrics
+
+**Depends on:** F2-05
+**Trace:** FR-002, FR-006, FR-018, FR-020; SC-001, SC-005, SC-008
+
+Acceptance criteria:
+
+- [ ] Active sprint, sprint issues, and the configured closed-sprint history
+  are collected with pagination and validated story-point data.
+- [ ] Planned, added, completed, remaining, completion, expected progress,
+  pace, velocity, and blocked-item results match approved examples.
+- [ ] Added scope uses sprint membership changes; unavailable point/history data
+  is not reported as zero.
+- [ ] Tests cover missing active sprint, missing points, removed/added issues,
+  incomplete history, and RAG edges.
+
+### F4-01 — Implement Confluence RAID retrieval and validation
+
+**Depends on:** F3-01
+**Trace:** FR-008, FR-017, FR-020; SC-008
+
+Acceptance criteria:
+
+- [ ] Confluence credentials are accessed only by backend runtime code.
+- [ ] Configured page retrieval parses the required RAID columns and validates
+  allowed types, severity, status, and required values.
+- [ ] Invalid/missing table data produces field-specific safe errors; invalid
+  rows are not silently omitted.
+- [ ] Sanitized valid/invalid fixtures pass without live credentials.
+
+### F4-02 — Implement RAID exposure and RAG
+
+**Depends on:** F4-01, F3-01
+**Trace:** FR-009, FR-018, FR-020; SC-005, SC-008
+
+Acceptance criteria:
+
+- [ ] RAID and area RAG use approved thresholds and disjoint inclusive
+  boundaries.
+- [ ] Overall RAG is the most severe applicable area; required unavailable data
+  is represented as unknown/incomplete per the approved policy.
+- [ ] API results expose the RAG basis and source availability.
+- [ ] Tests cover 0, 1, 2, and 3+ RAID exposures, all numeric boundaries, and
+  missing source data.
+
+### F5-01 — Build versioned report model and narrative
+
+**Depends on:** F4-02, F2-04
+**Trace:** FR-010, FR-011, FR-015, FR-018, FR-024; SC-003, SC-005, SC-007
+
+Acceptance criteria:
+
+- [ ] Report model contains all required deck/email sections, current/previous
+  windows, Problem and Service Request counts, data availability, and
+  provenance.
+- [ ] Narrative is generated from metrics and manager commentary without
+  introducing unsupported facts.
+- [ ] Only allowed SLA breach/blocker keys and summaries are included;
+  per-person workload is excluded.
+- [ ] Model schema is versioned and fixture-tested.
+
+### F5-02 — Generate PowerPoint deck
+
+**Depends on:** F5-01
+**Trace:** FR-010, FR-015, FR-024; SC-003, SC-007, SC-012
+
+Acceptance criteria:
+
+- [ ] A 16:9 deck contains the specified sections, tables, and charts, including
+  all required Problem and Service Request counts.
+- [ ] Automated smoke checks verify slide count, required section labels,
+  non-empty required tables, and valid output file.
+- [ ] A privacy scan finds no per-person workload and no issue keys/summaries
+  outside allowed breach/blocker details.
+- [ ] A representative deck passes a documented visual inspection.
+
+### F5-03 — Generate HTML and plain-text email summaries
+
+**Depends on:** F5-01
+**Trace:** FR-010, FR-015; SC-003, SC-007
+
+Acceptance criteria:
+
+- [ ] HTML and plain-text summaries contain the specified summary fields and
+  manager commentary.
+- [ ] Both formats use consistent metrics and do not include workload data or
+  disallowed issue details.
+- [ ] Rendering tests validate required content, safe escaping, and non-empty
+  output.
+
+### F5-04 — Generate metrics artifact and controlled artifact storage
+
+**Depends on:** F5-01, F5-02, F5-03, BE-04
+**Trace:** FR-010, FR-018, FR-023; SC-005, SC-011
+
+Acceptance criteria:
+
+- [ ] Metrics JSON includes schema version, values, availability, provenance,
+  and allowed breach/blocker details.
+- [ ] Artifact writes are atomic; metadata records run, type, content type,
+  size, checksum, and relative storage key.
+- [ ] Failed rendering cannot mark the run `succeeded`; the approved partial
+  artifact policy is applied.
+- [ ] Storage/API tests reject arbitrary paths and verify checksums.
+
+### F5-05 — Implement commentary history and review/approval API
+
+**Depends on:** F5-01, F5-04
+**Trace:** FR-011, FR-012, FR-017, FR-022; SC-010, SC-011
+
+Acceptance criteria:
+
+- [ ] Commentary saves append immutable revisions with timestamp and current
+  Windows account attribution.
+- [ ] Review states are `pending_review`, `reviewed`, and `approved`, distinct
+  from run execution status.
+- [ ] Manager must explicitly mark reviewed and approve; invalid run states
+  cannot be approved.
+- [ ] Commentary or report-affecting configuration edits clear review/approval
+  and mark affected artifacts stale.
+- [ ] Regeneration creates a linked run and preserves previous artifacts and
+  commentary revisions.
+- [ ] API tests cover forbidden transitions, revision history, and
+  stale-artifact behavior.
+
+### F5-06 — Implement report review and artifact UI
+
+**Depends on:** F5-02, F5-03, F5-04, F5-05, FE-03
+**Trace:** FR-001, FR-011, FR-012, FR-021; SC-003, SC-009
+
+Acceptance criteria:
+
+- [ ] Manager can inspect report sections, warnings, metrics provenance,
+  commentary revisions, and available artifacts.
+- [ ] Manager can edit commentary, mark a run reviewed, approve it, and
+  regenerate without overwriting prior runs.
+- [ ] UI clearly labels unavailable, incomplete, failed, stale, and successful
+  states; unavailable values are not shown as zero.
+- [ ] Artifact download streams only the artifact associated with the selected
+  run and reveals no local filesystem path.
+- [ ] Outlook draft action is absent or disabled for the four-phase release.
+
+### F6-01 — Implement workload aggregation and persistence
+
+**Depends on:** F5-06
+**Trace:** FR-016, FR-023; SC-007, SC-011
+
+Acceptance criteria:
+
+- [ ] Workload snapshots store period, assignee display identifier, assigned/
+  open count, completed count, completed story points when reliable, schema
+  version, provenance, and retention metadata.
+- [ ] Workload rows are separate from stakeholder report metrics/artifacts.
+- [ ] Storage and retention tests verify the configured retention policy and
+  safe deletion.
+
+### F6-02 — Implement workload API and UI
+
+**Depends on:** F6-01
+**Trace:** FR-016, FR-021, FR-022; SC-009, SC-010
+
+Acceptance criteria:
+
+- [ ] Manager can request workload for a validated period through the UI/API.
+- [ ] Response is limited to approved aggregates and is available only through
+  the loopback manager workflow.
+- [ ] Workload values, identifiers, and links are absent from stakeholder
+  reports, metrics artifacts, and general run-history responses.
+- [ ] API/UI tests cover invalid periods, empty periods, unavailable data, and
+  exclusion from stakeholder outputs.
+
+### F7-01 — Implement durable worker job processing
+
+**Depends on:** F6-02, F1-02
+**Trace:** FR-014, FR-017, FR-022; SC-008, SC-010
+
+Acceptance criteria:
+
+- [ ] Worker consumes durable queued jobs using leases/heartbeats and records
+  safe attempt state and terminal failure.
+- [ ] Retry policy is bounded, uses backoff, and distinguishes retryable from
+  permanent failures.
+- [ ] Manual and scheduled jobs call the same application/domain services.
+- [ ] Worker restart recovers abandoned work without duplicating a report.
+
+### F7-02 — Implement Task Scheduler launcher and catch-up
+
+**Depends on:** F7-01, BE-02
+**Trace:** FR-014, FR-017; SC-008
+
+Acceptance criteria:
+
+- [ ] Host-local launcher checks Docker/Compose readiness and enqueues the
+  weekly Friday 18:00 IST job.
+- [ ] A unique reporting-period key prevents duplicate scheduled runs.
+- [ ] Catch-up creates at most one latest missed-period job and records
+  scheduled time, actual start, and catch-up reason.
+- [ ] Launcher and worker failures are visible without logging secrets.
+- [ ] Controlled-clock tests cover on-time, missed, duplicate, unavailable
+  service, and retry-exhaustion cases.
+
+**Phase 3 gate:** F1–F7 feature gates pass in order. Each feature has its
+focused automated tests, API/UI behavior, persistence, and privacy checks.
+
+## Phase 4 — Integration and Testing
+
+### TEST-01 — Run full clean-environment integration flow
+
+**Depends on:** BE-01, BE-02, BE-03, BE-04, BE-05, BE-06, FE-01, FE-02,
+FE-03, FE-04, F1-01, F1-02, F1-03, F2-01, F2-02, F2-03, F2-04, F2-05,
+F3-01, F4-01, F4-02, F5-01, F5-02, F5-03, F5-04, F5-05, F5-06, F6-01,
+F6-02, F7-01, F7-02
+**Trace:** FR-001–FR-024; SC-006, SC-009–SC-012
+
+Acceptance criteria:
+
+- [ ] A clean Compose environment applies migrations and reports healthy
+  readiness.
+- [ ] A mock report can be generated through UI/API, processed by the worker,
+  persisted, reviewed, and downloaded end to end.
+- [ ] Current/previous periods, metric provenance, warnings, review states,
+  commentary revisions, and artifact lineage are visible and consistent.
+- [ ] Manual and scheduled job paths share the same report behavior.
+
+### TEST-02 — Verify data accuracy against approved expected results
+
+**Depends on:** TEST-01, PRE-03, PRE-05
+**Trace:** FR-004–FR-009, FR-018, FR-024; SC-001, SC-005, SC-012
+
+Acceptance criteria:
+
+- [ ] One authorized historical reporting period is compared with manually
+  checked Jira/Confluence results.
+- [ ] Results use a signed-off expected-results sheet and documented rounding
+  tolerance.
+- [ ] Every discrepancy is resolved or recorded as an accepted limitation
+  before release.
+
+### TEST-03 — Verify privacy, local security, and secret handling
+
+**Depends on:** TEST-01, F5-02, F5-03, F5-04, F6-01, F6-02
+**Trace:** FR-015, FR-016, FR-019, FR-022; SC-007, SC-010, SC-011
+
+Acceptance criteria:
+
+- [ ] Network checks confirm application ports bind only to loopback and
+  PostgreSQL is not publicly exposed.
+- [ ] Same-origin/state-changing protections, parameterized access, and
+  artifact path controls pass tests.
+- [ ] Secret scans of logs, API responses, database fixtures, and generated
+  files find no credential values.
+- [ ] Stakeholder artifacts contain no per-person workload and no issue
+  details outside permitted breach/blocker content.
+
+### TEST-04 — Verify performance target
+
+**Depends on:** TEST-01, PRE-05
+**Trace:** SC-002
+
+Acceptance criteria:
+
+- [ ] Benchmark records target laptop, fixture/data volume, and test procedure.
+- [ ] Complete collection, calculation, persistence, and artifact generation
+  finishes under five minutes, excluding only documented upstream wait time.
+- [ ] Any failure to meet the threshold has a measured bottleneck and an
+  approved remediation or waiver.
+
+### TEST-05 — Verify backup, restore, retention, and recovery
+
+**Depends on:** TEST-01, F1-01, F1-02, F5-04, F6-01, F7-01
+**Trace:** FR-012, FR-017, FR-023; SC-011
+
+Acceptance criteria:
+
+- [ ] Database backup restores successfully in a disposable environment.
+- [ ] Restored artifact metadata resolves to verified files/checksums.
+- [ ] Retention dry-run and deletion tests remove eligible records/files while
+  preserving referenced data within retention.
+- [ ] Worker restart and migration recovery procedures are documented and
+  exercised.
+
+### TEST-06 — Complete accessibility and operational documentation
+
+**Depends on:** TEST-01
+**Trace:** FR-021; SC-009
+
+Acceptance criteria:
+
+- [ ] Keyboard and screen-reader smoke checks pass for primary manager routes
+  and actions.
+- [ ] Documentation covers installation, config bootstrap, Compose startup,
+  Task Scheduler setup, recovery, upgrade, backup, and data deletion.
+- [ ] Known limitations, including deferred Outlook integration, are stated.
+
+### TEST-07 — Approve release readiness
+
+**Depends on:** TEST-02, TEST-03, TEST-04, TEST-05, TEST-06
+**Trace:** SC-001–SC-012
+
+Acceptance criteria:
+
+- [ ] All required automated suites pass and evidence is linked to tasks and
+  specification requirements.
+- [ ] No critical/high-severity release issue remains.
+- [ ] Owner accepts accuracy, performance, privacy, recovery, and user
+  acceptance evidence.
+- [ ] Release notes do not claim Outlook draft creation or automatic sending.
+
+## Deferred Follow-on — Outlook Draft Integration
+
+These tasks are not part of Phases 1–4 and remain blocked until scope is
+reopened.
+
+### OUT-01 — Approve Windows bridge and recipient requirements
+
+**Depends on:** TEST-07 plus renewed scope approval
+
+Acceptance criteria:
+
+- [ ] Bridge protocol, authentication, host/network restrictions, Outlook
+  profile, recipient confirmation, attachment transfer, timeout, retry, and
+  duplicate-draft behavior are documented and approved.
+- [ ] Security review confirms the bridge is not exposed beyond the local
+  application environment.
+
+### OUT-02 — Implement and validate draft-only integration
+
+**Depends on:** OUT-01
+**Trace:** FR-013, FR-017; SC-003, SC-004
+
+Acceptance criteria:
+
+- [ ] Only an approved report can request a draft; the application cannot send
+  email.
+- [ ] The Windows-hosted bridge creates a draft with the approved content and
+  attachment, and attempt outcomes are safely persisted.
+- [ ] A test Outlook profile passes end-to-end validation without sending the
+  test message.
+- [ ] Failure/retry tests do not silently create duplicate drafts.
