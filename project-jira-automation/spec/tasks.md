@@ -1,6 +1,6 @@
 # Implementation Tasks
 
-**Status:** In progress; 3 of 45 tasks accepted after verification
+**Status:** In progress; 4 of 45 tasks accepted after verification
 **Baseline:** [plan.md](./plan.md) and [specification.md](./specification.md)
 **Convention:** A task is complete only when its acceptance criteria pass and
 its specification traceability is recorded. Do not start a later feature slice
@@ -85,13 +85,13 @@ Acceptance criteria:
 
 Acceptance criteria:
 
-- [ ] API status/error codes, request validation, pagination limits, polling,
+- [x] API status/error codes, request validation, pagination limits, polling,
   idempotency, timeouts, retries, and correlation IDs are documented.
-- [ ] Worker, Task Scheduler, duplicate prevention, catch-up, and restart
+- [x] Worker, Task Scheduler, duplicate prevention, catch-up, and restart
   behavior are documented.
-- [ ] Report/artifact/workload retention, deletion, backup, and restore policies
+- [x] Report/artifact/workload retention, deletion, backup, and restore policies
   have an owner-approved initial value and lifecycle.
-- [ ] The initial retention values proposed by `plan.md` are either approved or
+- [x] The initial retention values proposed by `plan.md` are either approved or
   replaced by explicit values before production acceptance.
 
 ### PRE-05 — Establish acceptance fixtures and release boundary

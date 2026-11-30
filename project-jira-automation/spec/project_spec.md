@@ -271,18 +271,20 @@ versions.
 
 ## 8. Scheduling and delivery
 - Docker Compose runs the React frontend, Express API, worker and PostgreSQL 15.20. PostgreSQL uses a persistent volume, health checks, and versioned migrations.
-- Windows Task Scheduler invokes the worker weekly on Friday 18:00 IST (machine time zone must be IST or the trigger adjusted), with "run as soon as possible after a missed start" enabled.
-- The laptop must be on or allowed to wake; otherwise the run catches up when it is next available.
+- Windows Task Scheduler invokes a host-local PowerShell launcher each Friday at 18:00 using the `India Standard Time` zone. The launcher checks Docker readiness, starts or reuses PostgreSQL/backend/worker services, waits up to 120 seconds for readiness, and uses a local backend enqueue command rather than an unauthenticated scheduling endpoint.
+- Enable "run as soon as possible after a missed start," ignore overlapping launcher instances, and retry a failed launcher at most three times, five minutes apart. If several weekly runs were missed, enqueue only the latest missed reporting period.
+- The laptop must be on or allowed to wake; otherwise the latest missed period is enqueued when the launcher next runs. A unique scheduled-period key prevents duplicate scheduled runs; an intentional rerun creates a linked report run.
 - The manager reviews the generated report in the web application. **Create Outlook draft** creates a desktop Outlook draft only; the manager presses Send.
 - The Outlook bridge runs on the Windows host, not in the Linux containers. It must authenticate requests and be restricted to the local application.
 - Draft folders are dated, so re-runs never overwrite a previous week.
 
 ## 9. Non-functional requirements
-- Reliability: retry transient API failures (HTTP 429 and 5xx) with backoff; fail with clear, actionable messages; never emit a partial report silently.
+- Reliability: Jira and Confluence calls use 5-second connect and 30-second response timeouts; retry transient network failures, HTTP 429 and 5xx for at most three attempts with jittered backoff and capped `Retry-After`. Worker retries are bounded, use the same run identity, and fail with clear, actionable messages; never emit a partial report silently.
 - Accuracy: every figure traceable to a defined JQL query and stored in `metrics.json` for audit.
 - Performance: a full run for one week of data completes in under 5 minutes.
 - Security: token stored in `.env` with least privilege (read-only account); output folder git-ignored; no secrets in logs.
 - Maintainability: configuration-driven mappings, so changes to statuses or SLAs need no code change.
+- Data lifecycle: the owner-approved initial retention is 12 months for report data/artifacts, 90 days for workload snapshots, and 30 days for encrypted backups. Nightly coordinated database/artifact backups target RPO <=24 hours and RTO <=4 hours; restore and retention behavior are defined in `specification.md`.
 
 ## 10. Testing and acceptance
 

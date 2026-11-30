@@ -120,6 +120,8 @@ Answer: Please implement industry standard practices to address these gaps
      metrics JSON, or should those details be stored only in generated
      stakeholder artifacts?
 Answer: Please implement industry standard practices to address these gaps
+Follow-up owner approval (2026-11-30): Approve 12 months for report data and
+artifacts, 90 days for workload snapshots, and 30 days for encrypted backups.
 
 ## Business Rules and Metric Ambiguities
 

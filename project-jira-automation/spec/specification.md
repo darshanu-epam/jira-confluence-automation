@@ -477,6 +477,84 @@ review/approval for affected output. Workload results are persisted separately
 from stakeholder report data. Outlook endpoints are deferred and must not be
 served as active functionality in the initial four phases.
 
+### API and Operational Limits
+
+Successful reads and synchronous updates return `200 OK`; session logout
+returns `204 No Content`; report creation and regeneration return
+`202 Accepted` with a run ID and `Retry-After: 2`. `GET /health` returns `200`
+when the API is ready and `503` when it is not. A readiness response contains
+only safe state, not internal diagnostics.
+
+| HTTP status | Error code | Use |
+|---|---|---|
+| `400` | `VALIDATION_ERROR` | Malformed JSON, invalid query/path values, or schema violations |
+| `401` | `AUTHENTICATION_REQUIRED` | Missing/expired session or generic invalid login |
+| `403` | `ORIGIN_OR_CSRF_REJECTED` | Origin or CSRF validation failure |
+| `404` | `NOT_FOUND` | Unknown run or artifact |
+| `409` | `CONFLICT` | Invalid run/review transition, stale commentary revision, idempotency-key reuse with a different request, or an active run for the same reporting period |
+| `413` | `REQUEST_TOO_LARGE` | JSON request body exceeds 1 MiB |
+| `422` | `CONFIGURATION_INVALID` | Well-formed request cannot run because required active configuration is invalid |
+| `429` | `RATE_LIMITED` | Login or local API rate limit; include `Retry-After` when known |
+| `502` | `UPSTREAM_ERROR` | Integration returns an invalid/unexpected response after bounded retries |
+| `503` | `SERVICE_UNAVAILABLE` | Database, worker, or required integration is unavailable |
+| `504` | `UPSTREAM_TIMEOUT` | A required upstream operation exceeded its deadline |
+| `500` | `INTERNAL_ERROR` | Unexpected server failure |
+
+Every error uses the documented JSON envelope. `details` contains only safe
+field names and actionable validation codes; stack traces, raw external
+payloads, credentials, local paths, and issue summaries are excluded. API
+mutations require `application/json`, reject unknown properties, and validate
+route IDs as opaque identifiers. Request bodies are limited to 1 MiB.
+`limit` defaults to 25 and accepts integers from 1 to 100. Run history is
+ordered by `created_at DESC, id DESC`; `cursor` is opaque, bound to that order,
+and invalid cursors return `400`. Commentary accepts at most 20 highlights and
+20 next steps, each at most 2,000 characters, with a combined text limit of
+64 KiB. Workload `period` is a valid ISO week (`YYYY-Www`) in the configured
+reporting time zone. `asOf` follows the offset-bearing, non-future timestamp
+validation in **Domain Rules and Expected Examples**.
+
+Report creation and regeneration require an `Idempotency-Key` containing
+16-128 ASCII letters, digits, periods, underscores, or hyphens. The key is
+scoped to the authenticated manager and endpoint. Repeating the same key with
+the same normalized request returns the existing run ID/status (`202` while
+active, `200` when terminal); using that key with a different request returns
+`409`. The stored key is hashed and retained with its run. Scheduled jobs use a
+unique reporting-period key in PostgreSQL,
+so duplicate triggers return the existing scheduled run instead of creating
+another. Commentary updates use `If-Match` with the current revision ID and an
+idempotency key; a stale revision returns `409`, while an exact retry returns
+the existing revision. Repeated review/approval requests for the already
+reached state return the current state without adding duplicate audit events.
+The client does not automatically retry non-idempotent mutations.
+
+The UI polls a queued/running run after 2 seconds, then backs off up to 10
+seconds and respects `Retry-After`; terminal states are `succeeded`,
+`incomplete`, and `failed`. The API request that enqueues a run must return
+within 5 seconds rather than wait for collection/rendering. A generation job
+has a 15-minute hard deadline. The UI stops polling only on a terminal state
+or an explicit polling/network error; it never converts a timeout into success.
+
+Jira and Confluence calls use a 5-second connect timeout and 30-second response
+timeout. Retry only transient network failures, HTTP `429`, and `5xx`, for at
+most three attempts total, using exponential backoff with jitter and honoring
+`Retry-After` up to 30 seconds. Do not retry authentication, validation,
+permission, or malformed-data failures. A report job has at most three worker
+attempts total, with 30-second then 2-minute delays; after exhaustion it
+becomes `failed` if no usable report exists or `incomplete` if usable results
+remain. Worker attempts reuse the same run and idempotency identity.
+
+The backend generates a UUID request ID for every HTTP request and returns it
+in the `X-Request-ID` response header and the error envelope. Enqueued jobs
+retain the originating request ID and run ID for safe log correlation. Logs
+may include these IDs, operation names, durations, attempt counts, and safe
+error codes, but not request bodies, secrets, or raw Jira/Confluence content.
+
+Artifact downloads stream only complete, validated artifacts associated with
+the requested run; filenames are sanitized and the content type comes from
+stored metadata. The maximum artifact size is 100 MiB. Byte-range requests are
+not supported. Temporary or partially written files are never published as
+downloadable artifacts.
+
 ### Response Data Shapes
 
 These examples define the logical contract; exact optional fields and
@@ -784,7 +862,86 @@ issue overview for both current and previous windows. They do not receive
 incident SLA calculations or affect incident/SLA RAG. Missing required
 issue-type or terminal-status mappings makes affected counts unavailable.
 
-### Edge Cases
+## Operational Policies
+
+### Worker and Windows Task Scheduler
+
+The worker runs as a Docker Compose service and consumes durable PostgreSQL
+jobs. Windows Task Scheduler runs under the current Windows manager and invokes
+a host-local PowerShell launcher every Friday at 18:00 `Asia/Kolkata` (Windows
+time zone `India Standard Time`). The launcher checks the Docker daemon,
+starts or reuses the PostgreSQL, backend, and worker services, waits up to 120
+seconds for readiness, then invokes the backend's local enqueue command. It
+does not expose an unauthenticated scheduling endpoint. A readiness failure
+returns a nonzero task result and a safe operational error; it never creates a
+success-shaped run.
+
+Configure Task Scheduler to run once as soon as possible after a missed start,
+ignore a new instance while one is already running, and retry a failed launcher
+at most three times, five minutes apart. If several weekly starts were missed,
+enqueue only the most recent missed reporting period; do not generate a burst
+of stale reports. Record the intended scheduled time, reporting-period key,
+actual enqueue/start times, and catch-up reason.
+
+Enqueue is transactional and idempotent. A unique scheduled-period key allows
+only one scheduled run per reporting window; duplicate triggers return the
+existing run. At most one run for the same period may be queued or running.
+An intentional rerun after the prior run is terminal uses the explicit
+regeneration operation, creates a new linked run, and preserves earlier
+artifacts. A manual request for a period that already has a queued or running
+run returns `409 CONFLICT`. Manual and scheduled work use the same report
+service and durable job mechanism.
+
+Job states are `queued`, `running`, `retry_wait`, `succeeded`, `incomplete`, and
+`failed`; only the last three are terminal. Each worker claims a job with a
+60-second lease and renews it every 15 seconds.
+On graceful stop it stops claiming new work and has up to 30 seconds to finish
+or persist its attempt state. After a crash, another worker may reclaim the job
+only after lease expiry; it reuses the same run and idempotency identity.
+Transient integration failures receive at most three total worker attempts,
+delayed by 30 seconds and then 2 minutes. Permanent configuration, permission,
+validation, and unsupported-mapping failures are not retried. After attempt
+exhaustion, mark the run `failed` if no usable report exists or `incomplete` if
+usable results remain; preserve safe failure codes and never mark either state
+approved.
+
+### Retention, deletion, backup, and restore
+
+The owner approved these initial retention values on 2026-11-30:
+
+| Data class | Retention | Expiration basis |
+|---|---:|---|
+| Report runs, metrics/provenance, commentary revisions, configuration snapshots, artifact metadata and files | 12 months | Run completion time; use creation time for a run without a completion time |
+| Manager-only workload snapshots | 90 days | Snapshot generation time, recorded in `retention_expires_at` |
+| Encrypted application backups | 30 days | Backup creation time |
+
+An automated retention job runs at least daily. At expiration, report data and
+workload snapshots become unavailable to API/UI users and are removed from
+PostgreSQL and controlled artifact storage. Purging is idempotent and retried
+if filesystem or database deletion fails; incomplete artifact files are never
+published. Database backups may retain deleted records only until their
+30-day expiry, so the maximum backup residual period after live deletion is
+30 days. Retention and deletion logs record counts and safe identifiers only,
+not commentary, issue details, or workload member values.
+
+Create a coordinated encrypted backup at least nightly, covering PostgreSQL
+and the artifact store with a manifest and checksums so their metadata and
+files can be restored together. Use authenticated encryption (AES-256-GCM or
+an approved equivalent); keep the key outside the backup in protected
+host-level secret storage. Do not include application credentials, signing
+secrets, Jira/Confluence tokens, or database passwords in the backup. The
+initial recovery objectives are RPO no greater than 24 hours and RTO no greater
+than 4 hours.
+
+Restore into an isolated Compose environment, restore the database and
+artifact store from the same backup set, verify database readiness and
+migrations, and verify artifact checksums before making the restored instance
+available. Exercise a restore at least quarterly and before production
+acceptance; record duration, integrity results, and any recovery gaps. Expired
+backups are deleted by the rotation job. Physical secure erasure from SSDs or
+container storage is not guaranteed and must not be claimed.
+
+## Edge Cases
 
 - Reporting-window and `asOf` behavior follows the explicit boundary rules
   above, including events exactly at either endpoint.
@@ -942,12 +1099,13 @@ claimed Windows username.
 | Record | Key fields to persist | Relationships and constraints |
 |---|---|---|
 | `app_configuration_revisions` | `id`, `revision_number`, `schema_version`, non-secret `configuration_json` (JSONB), `validation_status`, `created_at`, `created_by` (`manager`), `activated_at`, `is_active` | PostgreSQL is authoritative. Revisions are immutable; a new revision is recorded for each approved change and is activated only after full validation. No credentials or secret values. |
-| `report_runs` | `id`, nullable `parent_run_id`, `period_start`, `period_end`, `source_mode` (`live`/`mock`), `trigger_kind` (`manual`/`scheduled`), execution `status` (`queued`/`running`/`succeeded`/`incomplete`/`failed`), review `review_status` (`pending_review`/`reviewed`/`approved`, default `pending_review`), `reviewed_at`, `reviewed_by`, `approved_at`, `approved_by`, `requested_at`, `started_at`, `completed_at`, safe `failure_code`, `warning_count` | A regeneration creates a new row linked to its parent. Prior runs are not overwritten. Only succeeded runs may be marked reviewed or approved; approval requires review. A content-changing commentary edit resets review status to `pending_review` and clears the current-cycle review/approval fields. App configuration changes apply to new runs and do not rewrite existing snapshots. `period_start` must be earlier than `period_end`; both reporting-window boundaries are inclusive. |
+| `report_runs` | `id`, nullable `parent_run_id`, `period_start`, `period_end`, `source_mode` (`live`/`mock`), `trigger_kind` (`manual`/`scheduled`), execution `status` (`queued`/`running`/`succeeded`/`incomplete`/`failed`), review `review_status` (`pending_review`/`reviewed`/`approved`, default `pending_review`), `reviewed_at`, `reviewed_by`, `approved_at`, `approved_by`, `requested_at`, `started_at`, `completed_at`, safe `failure_code`, `warning_count` | A regeneration creates a new row linked to its parent. Prior runs are not overwritten. Only succeeded runs may be marked reviewed or approved; approval requires review. A content-changing commentary edit resets review status to `pending_review` and clears the current-cycle review/approval fields. App configuration changes apply to new runs and do not rewrite existing snapshots. `period_start` must be earlier than `period_end`; both reporting-window boundaries are inclusive. Full run data expires 12 months after `completed_at`, or `requested_at` if it never completes. |
+| `durable_jobs` | `id`, `report_run_id`, `job_type`, `trigger_kind`, nullable `scheduled_period_key`, nullable `principal_scope`, nullable `endpoint_scope`, nullable `idempotency_key_hash`, nullable `request_fingerprint`, `status` (`queued`/`running`/`retry_wait`/`succeeded`/`incomplete`/`failed`), `attempt_count`, `max_attempts`, `lease_expires_at`, `next_attempt_at`, `created_at`, `updated_at`, safe `last_failure_code` | Each job references one run. Unique `(trigger_kind, scheduled_period_key)` prevents duplicate scheduled periods. API idempotency is unique on `(principal_scope, endpoint_scope, idempotency_key_hash)`; `principal_scope` identifies the authenticated manager and `endpoint_scope` distinguishes creation from regeneration. Reusing a key with a different request fingerprint conflicts. A job retry reuses its run ID. At most one run for a period may be queued or running. |
 | `report_config_snapshots` | `id`, `report_run_id`, `config_revision_id`, `schema_version`, `captured_at`, full effective non-secret configuration JSON, logical secret-reference IDs | One-to-one with a run; references the active configuration revision and records the exact settings used. Secret references are identifiers only and never include values, hashes, or credential-bearing URLs. |
 | `report_metrics` | `report_run_id`, `schema_version`, `generated_at`, aggregate `metrics_json` (JSONB), source-query/calculation provenance, data availability indicators | Zero or one per run; failed runs may not have metrics. Payload must not contain raw issue histories. Ticket keys and summaries are permitted only for documented SLA breach and blocker details. |
 | `report_commentary_revisions` | `id`, `report_run_id`, `revision_number`, `highlights` (JSONB string array), `next_steps` (JSONB string array), `created_at`, `created_by` | Append-only revisions, ordered per run; the current revision is returned by the commentary endpoint and prior revisions remain auditable. |
-| `report_artifacts` | `id`, `report_run_id`, nullable `commentary_revision_id`, `artifact_type` (`powerpoint`, `email_html`, `email_text`, `metrics`), `storage_key`, `filename`, `content_type`, `size_bytes`, `checksum`, `generated_at` | Many artifacts may belong to one run. Store content in controlled local storage; DB holds metadata and an application-controlled relative storage key, never an arbitrary user path. Each artifact identifies the commentary revision used, when applicable. |
-| `workload_snapshots` | `id`, `period_start`, `period_end`, `generated_at`, `schema_version`, `members` (JSONB rows of `assignee_id`, `display_name`, `assigned_open_count`, `completed_count`, nullable `completed_story_points`), source provenance, data-availability indicators, `retention_expires_at` | Stored separately from stakeholder report records and artifacts; manager-only access. No issue keys, summaries, links, or raw source records. Proposed retention is 90 days, independently enforced and subject to owner approval before production. |
+| `report_artifacts` | `id`, `report_run_id`, nullable `commentary_revision_id`, `artifact_type` (`powerpoint`, `email_html`, `email_text`, `metrics`), `storage_key`, `filename`, `content_type`, `size_bytes`, `checksum`, `generated_at`, `availability` (`available`/`expired`/`purge_pending`) | Many artifacts may belong to one run. Store content in controlled local storage; DB holds metadata and an application-controlled relative storage key, never an arbitrary user path. Publish only complete, validated artifacts as `available`; each identifies the commentary revision used, when applicable. Artifact expiry follows its run's 12-month retention. |
+| `workload_snapshots` | `id`, `period_start`, `period_end`, `generated_at`, `schema_version`, `members` (JSONB rows of `assignee_id`, `display_name`, `assigned_open_count`, `completed_count`, nullable `completed_story_points`), source provenance, data-availability indicators, `retention_expires_at` | Stored separately from stakeholder report records and artifacts; manager-only access. No issue keys, summaries, links, or raw source records. The owner-approved initial retention is 90 days from generation, independently enforced. |
 | `outlook_draft_attempts` (deferred) | `id`, `report_run_id`, `requested_at`, `completed_at`, `status`, safe `failure_code`, optional non-secret bridge reference | Not created or used in the initial four phases. If the integration is later approved, record outcome, not email body, credentials, or unnecessary recipient data; success means a draft was created, not sent. |
 
 #### Persistence and Privacy Rules
@@ -963,19 +1121,18 @@ claimed Windows username.
   artifacts, are manager-only, and are never included in stakeholder outputs.
 - Workload persistence is limited to the configured period, assignee display
   identifier/name, assigned-open count, completed count, and completed story
-  points when available. It excludes ticket-level details. The proposed
-  workload retention is 90 days, separate from the proposed 12-month report
-  run/artifact retention and 30-day encrypted-backup retention; all values
-  require owner approval before production.
+  points when available. It excludes ticket-level details. The owner-approved
+  workload retention is 90 days, separate from the approved 12-month report
+  run/artifact retention and 30-day encrypted-backup retention.
 - Artifact files reside in dated, controlled output storage. The database row
   references an artifact without granting arbitrary filesystem access.
 - Execution status and review status are distinct. Completed metrics,
   configuration snapshots, commentary revisions, and artifacts remain
   attributable to the run and inputs that produced them. Regeneration creates a
   separate run.
-- Retention and deletion periods are applied by data class; the proposed values
-  require owner approval before production use. Deletion must also cover
-  workload snapshots in backups after the approved backup lifecycle.
+- Retention and deletion periods are applied by data class using the
+  owner-approved values in **Operational Policies**. Deletion must also cover
+  workload snapshots in backups after the 30-day backup lifecycle.
 
 ## Success Criteria
 
@@ -1006,17 +1163,19 @@ claimed Windows username.
   states where applicable.
 - **SC-010**: Automated API tests verify each endpoint's request validation,
   response shape, manager-session access control, exact-origin and CSRF
-  protections, login rate limiting, and documented error behavior without live
-  Jira or Confluence credentials.
+  protections, login rate limiting, documented HTTP/error codes, pagination,
+  polling, idempotency, timeout/retry behavior, and request correlation without
+  live Jira or Confluence credentials.
 - **SC-011**: Persistence tests verify report-run relationships, regeneration
   lineage, separate review and execution states, configuration validation and
   revision activation, complete per-run snapshots, commentary revision
-  history, workload expiration, artifact metadata association, and exclusion of
-  credentials and raw Jira issue histories.
+  history, durable-job idempotency and restart recovery, workload/report
+  expiration, deletion, coordinated backup/restore and artifact checksums, and
+  exclusion of credentials and raw Jira issue histories.
 - **SC-012**: Problem and Service Request metrics appear in their specified
   report locations and are not incorrectly classified as incident SLA results.
 - **SC-013**: Workload snapshots are persisted separately, are accessible only
-  through the manager-only web/API view, expire under their separate proposed
+  through the manager-only web/API view, expire under their owner-approved
   90-day retention policy, and are absent from stakeholder artifacts.
 
 ## Assumptions
@@ -1038,9 +1197,8 @@ claimed Windows username.
 - PostgreSQL is the source of truth for non-secret application/report
   configuration, report runs and review state, and separate manager-only
   workload snapshots. Each run captures the configuration revision it used;
-  proposed report/artifact retention is 12 months, workload retention is 90
-  days, and encrypted backup retention is 30 days. The owner must approve or
-  replace these values before production.
+  the owner-approved initial retention is 12 months for report data/artifacts,
+  90 days for workload snapshots, and 30 days for encrypted backups.
 - React, Node.js, Express, PostgreSQL, Docker, and Outlook integration versions
   and architecture are governed by `spec/project_spec.md` and
   `spec/constitution.md`, not selected by this feature specification.
@@ -1077,8 +1235,5 @@ claimed Windows username.
   sprint-membership, and Confluence RAID open-status mappings. The rules are
   specified, but deployment-specific IDs and names are not yet known.
 - Confirm the proposed SLA, sprint, and RAID RAG thresholds before production.
-- Confirm or replace the proposed retention periods (12 months for report runs
-  and artifacts, 90 days for workload snapshots, and 30 days for encrypted
-  backups) before production use.
 - For the deferred Outlook integration, which Outlook profile and recipient
   list should be used when creating drafts?

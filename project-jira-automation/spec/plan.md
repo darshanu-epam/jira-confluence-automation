@@ -74,11 +74,12 @@ and constitution. This plan does not itself amend those documents.
    recipient workflow, or draft action in these four phases. A follow-on Outlook
    milestone requires renewed scope approval and a separately validated
    Windows-host integration.
-8. **Operational defaults:** Make retry, timeout, retention, pagination, and
-   workload-retention policies explicit. Proposed initial retention is 12
-   months for report runs/artifacts and 90 days for workload snapshots, with
-   encrypted backups retained for 30 days; obtain owner sign-off before
-   production use.
+8. **Operational defaults:** API limits, errors, polling, idempotency, retries,
+   timeouts, worker leases, catch-up, and recovery are specified in
+   `specification.md`. The owner approved the initial retention values on
+   2026-11-30: 12 months for report data/artifacts, 90 days for workload
+   snapshots, and 30 days for encrypted backups. Apply these values and test
+   their lifecycle before production use.
 
 ## 3. Milestone Overview
 
@@ -117,7 +118,8 @@ Complete these decisions before Phase 1 implementation:
   details.
 - Record the worker/scheduler architecture: Compose worker, host-local Task
   Scheduler trigger, durable job record, unique reporting-period key, bounded
-  retries, and recovery after host or Docker unavailability.
+  retries, one-period catch-up, and recovery after host or Docker
+  unavailability.
 - Establish API contract conventions: request validation, stable pagination,
   typed errors, idempotency keys, timeouts, safe error messages, and request
   correlation IDs.
@@ -128,8 +130,8 @@ Complete these decisions before Phase 1 implementation:
   infer Jira fields or workflow semantics.
 - Mark Outlook bridge details as deferred and revise release acceptance so
   these four phases do not claim to satisfy real Outlook draft delivery.
-- Approve retention settings, data deletion behavior, and backup policy before
-  production acceptance.
+- Apply the owner-approved retention settings, data deletion lifecycle, and
+  backup/restore objectives recorded in `specification.md`.
 
 **Recommended defaults to record and test:**
 
