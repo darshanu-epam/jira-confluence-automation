@@ -8,8 +8,10 @@
   information; provide a PowerPoint deck and email summary.
 - **Primary user:** The L3 Support Project Manager, who configures and reviews
   report runs and edits commentary.
-- **Initial deployment scope:** One local Windows manager account; multi-user
-  account management and remote access are out of scope.
+- **Initial deployment scope:** One local Windows manager operating a single
+  application principal; multi-user account management, Windows-integrated
+  authentication, and remote access are out of scope. The manager uses one
+  locally provisioned application credential.
 - **Report audience:** Executive leadership and client representatives. They
   receive the same stakeholder report and are not application users.
 - **Delivery control:** The initial four-phase implementation generates
@@ -213,6 +215,11 @@ and real customer data out of source control.
   from untrusted input.
 - Apply authentication and authorization to private and state-changing routes,
   including workload data and report delivery actions.
+- For the single-user local deployment, authenticate one `manager` application
+  principal using a credential supplied through protected host runtime secrets;
+  do not claim that this verifies the Windows account identity. Bind the web
+  application to loopback, use same-origin requests, disable permissive CORS,
+  and protect authenticated state-changing requests against CSRF.
 - Expose only necessary service ports; keep PostgreSQL unavailable to the public
   network by default.
 

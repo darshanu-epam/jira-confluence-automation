@@ -19,8 +19,9 @@ Answers recorded in `clarify.md` are treated as the current planning decisions:
 - PostgreSQL is the source of truth for application and report configuration.
 - Workload is a manager-only web/API capability and its results are persisted.
 - Run status includes `incomplete`; review and approval are explicit actions.
-- The current Windows manager is the default reviewer and approver; multi-user
-  identity management is out of scope.
+- The current Windows manager uses the sole `manager` application principal;
+  authentication is by a locally provisioned app credential, not Windows SSO.
+  Multi-user identity management is out of scope.
 - Commentary edits are versioned, and permitted breach/blocker details appear
   in the metrics API/artifact.
 - Reporting-window endpoints are inclusive; Problem and Service Request data
@@ -42,19 +43,25 @@ and constitution. This plan does not itself amend those documents.
    never return or log secret values. If raw credentials are intended to be
    database configuration, approve a separate security design and constitution
    amendment first.
-2. **Single-user deployment:** Bind application ports to loopback and support
-   the manager's local Windows account only. Do not add multi-user accounts or
-   remote access in this release. Enforce same-origin requests and protect
-   state-changing routes against cross-site requests.
+2. **Single-user deployment:** Bind application ports to `127.0.0.1` and support
+   one `manager` application principal for the current Windows manager. Use a
+   host-provisioned app credential in protected runtime secrets; Windows SSO,
+   multi-user accounts, and remote access are out of scope. The credential file
+   is restricted with Windows ACLs, while local administrators and Docker
+   operators remain in the trusted host boundary. Enforce same-origin requests,
+   disable permissive CORS, and protect state-changing routes against
+   cross-site requests.
 3. **Run and review states:** Keep execution state separate from review state.
    Run states are `queued`, `running`, `succeeded`, `incomplete`, and `failed`.
    Review states are `pending_review`, `reviewed`, and `approved`. The current
-   manager explicitly marks a run reviewed, then approved. Commentary edits or
-   report-affecting configuration changes invalidate review and approval.
+   manager explicitly marks a run reviewed, then approved. Commentary edits
+   invalidate review and approval for affected output. Configuration revisions
+   apply to new runs; they do not rewrite prior snapshots or invalidate prior
+   run approvals.
 4. **Commentary history:** Save each change as an immutable revision with
-   timestamp and local manager identity. Artifacts record the exact revision
-   used. Regeneration creates a new run and never overwrites prior runs or
-   artifacts.
+   timestamp and authenticated `manager` principal. Artifacts record the exact
+   revision used. Regeneration creates a new run and never overwrites prior runs
+   or artifacts.
 5. **Workload separation:** Store workload snapshots separately from
    stakeholder metrics/artifacts. The web/API returns team-member aggregates
    only to the local manager; stakeholder outputs never include workload
@@ -99,8 +106,8 @@ Complete these decisions before Phase 1 implementation:
   effective per-run configuration snapshot. Keep credentials external as
   required by the constitution.
 - Record the single-user local trust model, loopback-only ports, same-origin
-  policy, and attribution of review/commentary actions to the current Windows
-  account.
+  and CSRF policies, and attribution of review/commentary actions to the
+  authenticated `manager` principal. The app credential is not Windows SSO.
 - Define run/review state transitions and conditions that invalidate approval.
   A run is eligible for approval only when required data and artifacts are
   valid.

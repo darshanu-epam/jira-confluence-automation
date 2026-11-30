@@ -1,6 +1,6 @@
 # Implementation Tasks
 
-**Status:** Proposed; all tasks are pending
+**Status:** In progress; 2 of 45 tasks accepted after verification
 **Baseline:** [plan.md](./plan.md) and [specification.md](./specification.md)
 **Convention:** A task is complete only when its acceptance criteria pass and
 its specification traceability is recorded. Do not start a later feature slice
@@ -31,34 +31,35 @@ until the preceding slice is accepted.
 
 Acceptance criteria:
 
-- [ ] `specification.md` records PostgreSQL as the source of truth for
+- [x] `specification.md` records PostgreSQL as the source of truth for
   application/business configuration and workload persistence.
-- [ ] Run status, review/approval workflow, commentary revision history,
+- [x] Run status, review/approval workflow, commentary revision history,
   single-user local scope, and inclusive reporting-window endpoints are
   specified consistently.
-- [ ] Problem and Service Request deck requirements are explicit.
-- [ ] Outlook draft integration is marked deferred for Phases 1–4, with no
+- [x] Problem and Service Request deck requirements are explicit.
+- [x] Outlook draft integration is marked deferred for Phases 1–4, with no
   release claim that it is delivered.
-- [ ] Any constitution changes are reviewed and do not weaken its secret,
+- [x] Any constitution changes are reviewed and do not weaken its secret,
   privacy, or no-automatic-send principles.
 
 ### PRE-02 — Approve configuration, identity, and privacy design
 
 **Depends on:** PRE-01
-**Trace:** FR-015, FR-016, FR-019, FR-023; SC-007, SC-010, SC-011
+**Trace:** FR-015, FR-016, FR-019, FR-022, FR-023; SC-007, SC-010, SC-011,
+SC-013
 
 Acceptance criteria:
 
-- [ ] Configuration fields, validation, revisions, bootstrap process, and
+- [x] Configuration fields, validation, revisions, bootstrap process, and
   per-run snapshot contents are documented.
-- [ ] Secret values are excluded from database configuration, API responses,
+- [x] Secret values are excluded from database configuration, API responses,
   logs, and version control; the approved runtime secret source is documented.
-- [ ] The web application and API are restricted to loopback and the current
-  Windows manager's local workflow; no multi-user or remote-access feature is
-  introduced.
-- [ ] The local trust boundary, same-origin policy, and state-changing request
-  protections are documented and testable.
-- [ ] Workload fields and retention are separated from stakeholder report data.
+- [x] The web application and API are restricted to loopback and the current
+  Windows manager's local workflow through one `manager` app principal; no
+  Windows SSO, multi-user, or remote-access feature is introduced.
+- [x] The local trust boundary, same-origin policy, and state-changing request
+  protections are documented and included in API acceptance tests.
+- [x] Workload fields and retention are separated from stakeholder report data.
 
 ### PRE-03 — Baseline domain rules and expected examples
 

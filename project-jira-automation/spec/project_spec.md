@@ -175,7 +175,7 @@ Key messages and next steps are generated from the data (for example, "17 incide
 ### 6.4 Privacy rules
 - Aggregates everywhere; keys and summaries only for SLA breaches and blockers.
 - No per-person figures in the deck or email.
-- A separate private command produces a per-person workload and throughput summary, saved locally and never attached or emailed.
+- The manager-only workload view is available through the web/API and persisted in a separate PostgreSQL workload snapshot. It contains approved aggregates only and is never attached to or emailed with stakeholder reports.
 
 ## 7. Architecture
 
@@ -190,7 +190,7 @@ Key messages and next steps are generated from the data (for example, "17 incide
 - Narrative builder: generates key messages and next steps, merging manager-approved commentary saved for that report run.
 - Deck builder: generates the PowerPoint deck using a Node-compatible library selected during implementation.
 - Email builder: generates HTML and plain-text summaries.
-- Worker: provides `generate` and private `workload` commands with `--mock` and `--as-of` options; Task Scheduler invokes it.
+- Worker: consumes durable report-generation jobs; Task Scheduler invokes the host-local enqueue workflow. Workload aggregation is exposed through the manager-only web/API using shared backend services.
 - Outlook bridge: a Windows-hosted Node.js process creates an Outlook desktop draft through COM. It is not run in the Linux containers used by Docker Desktop.
 - Shared package: contains API contracts and validation types shared by the frontend and backend.
 
@@ -246,11 +246,11 @@ updates must be reviewed and tested before adoption; do not silently change majo
 versions.
 
 ### 7.4 Configuration and secrets
-- `.env`: `JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN` (the same Atlassian token covers Confluence), PostgreSQL connection settings, and Outlook bridge authentication settings. This file is local and git-ignored.
-- YAML config: project key, board ID, issue type groups, production Bug marker, priority and status maps, SLA targets and business hours, Confluence page ID, RAG thresholds, and output paths.
-- `config/manual-notes.example.yaml` contains examples only; reviewed commentary and run state are stored in PostgreSQL with the associated report run.
-- PostgreSQL credentials are available only to backend/worker services; never expose them or Atlassian credentials to the browser.
-- Secrets are never committed, returned by an API, or logged.
+- PostgreSQL is the source of truth for non-secret application/report settings and immutable configuration revisions: Jira site/account identifiers, project and board IDs, issue/field mappings, SLA/business-hours rules, Confluence page/table mappings, RAG thresholds, workload fields, and retention settings.
+- A host-local backend bootstrap/admin process validates and writes configuration revisions. YAML files are sanitized examples only and are not runtime overrides; configuration notes are editable only through the local process.
+- `.env` is local and git-ignored. It may supply runtime-only secrets such as the Jira/Confluence API token, PostgreSQL credentials, the single-manager app credential, and session-signing secret. Outlook bridge credentials are added only if that later scope is approved. `.env.example` contains placeholders only.
+- The manager credential is used for one `manager` app principal; it is not Windows SSO. Restrict `.env` with Windows ACLs. The app binds to loopback, uses same-origin requests, and applies CSRF protection to authenticated state changes.
+- PostgreSQL credentials are available only to backend/worker services; never expose them or Atlassian credentials to the browser. Secrets are never committed, returned by an API, or logged.
 
 ### 7.5 Coding standards and file organization
 - Use TypeScript for frontend, backend, worker, Outlook bridge and shared application code; enable strict type checking and avoid `any` unless an exception is documented.

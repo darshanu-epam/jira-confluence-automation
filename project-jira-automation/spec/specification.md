@@ -16,11 +16,12 @@ review and approval, and report artifacts. Outlook draft creation is deferred
 beyond those phases. The application must never send email to stakeholders
 automatically.
 
-The Project Manager using the local Windows account is the only application
-user in the initial scope; multi-user account management and remote access are
-out of scope. Executive leadership and client representatives receive the same
-stakeholder report and are not application users. API authentication and
-authorization must comply with the project constitution.
+The Project Manager is the only application principal in the initial scope;
+the app is operated from the manager's local Windows machine. A locally
+provisioned app credential protects this single principal; Windows-integrated
+authentication, multi-user account management, and remote access are out of
+scope. Executive leadership and client representatives receive the same
+stakeholder report and are not application users.
 
 ## User Scenarios & Testing
 
@@ -81,7 +82,7 @@ updated commentary appears in the preview and outputs.
    report.
 5. **Given** a succeeded run in `pending_review`, **When** the manager marks it
    reviewed and then approves it, **Then** its review status moves through
-   `reviewed` to `approved`, with the local manager identity and timestamp
+   `reviewed` to `approved`, with the `manager` principal and timestamp
    recorded for each current state; an `incomplete` run cannot be approved.
 
 ### User Story 3 - Create an Outlook draft for manager delivery (Deferred)
@@ -246,6 +247,15 @@ not log into the application. Every screen must distinguish a real zero from
 data that is missing or unavailable, and display failures without presenting
 partial results as successful.
 
+### 0. Local Manager Sign-in
+
+- Requires the single manager app credential before exposing report, workload,
+  configuration-status, or state-changing operations.
+- Provides sign-in and sign-out only; there is no account registration, role
+  management, or password reset UI. Credential rotation is a local setup task.
+- Identifies the authenticated principal as `manager`; it does not claim to
+  verify the Windows account name.
+
 ### 1. Report Home and Run History
 
 - Shows recent report runs, reporting window, run date, source mode (live/mock),
@@ -271,7 +281,7 @@ partial results as successful.
 - Shows the selected run's title/week, overall RAG status and its basis,
   executive summary, key messages, and data warnings.
 - Provides distinct **Mark reviewed** and **Approve** actions for eligible
-  succeeded runs, with the current review state and recorded manager identity
+  succeeded runs, with the current review state and recorded `manager` principal
   and timestamps visible.
 - Presents sections for sprint delivery, incident overview, SLA compliance,
   problem counts (reported, closed, and open-list size), service-request counts
@@ -323,6 +333,62 @@ partial results as successful.
 - Is visually and operationally separate from stakeholder report sections.
 - Must not provide an action that adds its content to a deck or email.
 
+### Configuration Model and Bootstrap
+
+PostgreSQL stores the active revision and immutable revisions of all
+non-secret application, reporting, integration, and workload settings. The
+host-local backend administration/bootstrap process is the only configuration
+write path; there is no web configuration editor and no runtime YAML override.
+Changing settings creates and validates a new revision, then activates it
+atomically. Rollback creates a new revision from a prior one; existing runs
+continue to reference their original snapshots. A missing or invalid active
+revision blocks report generation rather than falling back to an example file.
+
+For initial setup, the manager starts PostgreSQL, applies versioned migrations,
+and runs a backend-only local bootstrap command that collects non-secret
+settings, validates them, and creates the first active revision. Later changes
+use the same local-only administration path to create a new revision. The
+command does not expose a network endpoint, and the active database revision is
+the only runtime source of application/report settings.
+
+The non-secret configuration schema covers:
+
+- **Jira:** site URL, account identifier, project and board IDs, issue-type
+  groups, production marker, field IDs for priority/status/story points/assignee/
+  sprint, and normalized issue-type, priority, and status mappings.
+- **Reporting and SLA:** reporting time zone and schedule, response/resolution
+  targets, business-hours/calendar rules, and RAG thresholds.
+- **Confluence:** RAID page ID and configured table-column mappings.
+- **Workload and retention:** included aggregate fields and separate retention
+  periods for workload snapshots and stakeholder report data.
+- **Artifacts:** enabled output formats, storage-key policy, and retention.
+  The physical storage root is a deployment setting, not a user-supplied path.
+- **Operational notes:** manager-maintained non-secret notes, editable only by
+  the host-local administration/bootstrap process.
+
+Required IDs and URLs are validated for presence and format; field mappings
+must resolve to configured Jira fields; targets and periods must be valid
+positive values; and RAG boundaries must be valid and non-overlapping. Invalid
+required settings prevent activation and generation, with safe errors that do
+not echo sensitive input. Exact Jira field IDs, SLA rules, and thresholds remain
+deployment inputs to be confirmed through the relevant setup tasks. Outlook
+recipients and bridge settings are excluded from the initial four-phase
+configuration scope.
+
+Each run snapshot records the configuration schema version, revision ID,
+capture time, and the complete effective non-secret settings actually used.
+Where a runtime secret is needed, it records only a logical secret-reference
+identifier, never the secret value, hash, or credential-bearing URL.
+
+Secrets are supplied to backend/worker processes through protected runtime
+environment variables; local development may load them from a git-ignored
+`.env` file with Windows ACLs limited to the manager and administrators.
+`APP_MANAGER_CREDENTIAL` and the session-signing secret are provisioned the
+same way and are never stored in PostgreSQL, returned by APIs, logged, or
+committed. `.env.example` contains placeholders only. Database connection
+credentials and deployment-only settings remain runtime environment settings,
+not application/report configuration.
+
 ## API Contract
 
 The React application communicates with the Express backend using JSON over
@@ -347,24 +413,41 @@ validated. Errors use a consistent safe shape:
 ```
 
 The example is illustrative; it must never include secrets, raw credentials,
-or unnecessary Jira/Confluence content. The only supported user in the initial
-scope is the Project Manager using the local Windows account; multi-user and
-remote access are out of scope. Bind the API to loopback and enforce the
-authentication, authorization, and request protections required by the
-constitution. Loopback binding alone is not authentication.
+or unnecessary Jira/Confluence content. Publish the frontend/API only on
+`127.0.0.1`; PostgreSQL remains on the internal container network. The app
+authenticates one `manager` principal using the locally provisioned credential
+described above; this is app-level authentication, not Windows SSO. Users with
+local administrator or Docker control are within the trusted host boundary.
+Loopback binding alone is not authentication.
+
+Serve the frontend and API from one origin in the local deployment; the Vite
+development server proxies `/api` to preserve same-origin behavior. Do not enable
+credentialed cross-origin access or wildcard CORS. Session cookies are
+`HttpOnly` and `SameSite=Strict` (and `Secure` when HTTPS is configured).
+Sessions are opaque server-side records held in the single backend process,
+expire after 30 minutes idle or 12 hours absolute, and are destroyed on logout
+or process restart; sessions are not persisted in PostgreSQL.
+Every state-changing request must use a non-GET method, include the session's
+CSRF token, and pass an exact same-origin `Origin` check. Authentication
+failures are rate-limited and return generic errors. These controls protect
+against cross-site request forgery but do not protect against a compromised
+local account or administrator.
 
 ### Application Endpoints
 
 | Method and path | Data sent to the backend | Data returned / behavior |
 |---|---|---|
-| `GET /api/v1/health` | None | Minimal service readiness for the UI; no environment variables, credentials, or internal diagnostics |
-| `GET /api/v1/system/status` | None | Configuration validation and integration/database readiness states; never returns secret values |
+| `GET /api/v1/health` | None | Unauthenticated minimal service readiness; no environment variables, credentials, or internal diagnostics |
+| `POST /api/v1/auth/session` | `{ "credential": "manager credential" }` | Validates the local manager credential and creates a session; response includes a CSRF token, never the credential |
+| `GET /api/v1/auth/session` | Session cookie | Authenticated principal (`manager`) and current CSRF token |
+| `DELETE /api/v1/auth/session` | Session cookie and CSRF header | Invalidates the current session |
+| `GET /api/v1/system/status` | Authenticated session | Configuration validation and integration/database readiness states; never returns configuration or secret values |
 | `GET /api/v1/report-runs?limit=&cursor=` | Optional pagination values | Run summaries: ID, reporting window, creation time, source mode, execution and review status, warning count, and artifact availability |
 | `POST /api/v1/report-runs` | `{ "sourceMode": "live" \| "mock", "asOf": "optional ISO-8601 timestamp" }` | `202 Accepted` with the new run ID, execution status, `reviewStatus: pending_review`, and computed reporting window |
 | `GET /api/v1/report-runs/{runId}` | Run ID in path | Run and review status, reporting window, safe warning/error summaries, timestamps, and parent-run ID if regenerated |
 | `POST /api/v1/report-runs/{runId}/regenerate` | Optional `{ "sourceMode": "live" \| "mock", "asOf": "optional ISO-8601 timestamp" }` | Creates a new linked run using prior reporting context and saved commentary unless overridden; returns `202 Accepted` and the new run ID |
-| `POST /api/v1/report-runs/{runId}/review` | Empty body; explicit **Mark reviewed** action | Marks a succeeded run reviewed and records the local manager identity and timestamp |
-| `POST /api/v1/report-runs/{runId}/approve` | Empty body; explicit **Approve** action | Approves a reviewed, succeeded run and records the local manager identity and timestamp |
+| `POST /api/v1/report-runs/{runId}/review` | Authenticated session; empty body; explicit **Mark reviewed** action | Marks a succeeded run reviewed and records the `manager` principal and timestamp |
+| `POST /api/v1/report-runs/{runId}/approve` | Authenticated session; empty body; explicit **Approve** action | Approves a reviewed, succeeded run and records the `manager` principal and timestamp |
 | `GET /api/v1/report-runs/{runId}/metrics` | Run ID in path | Aggregate incident, SLA, sprint, RAG, and RAID metrics, reporting windows, warnings, and source-query/calculation provenance |
 | `GET /api/v1/report-runs/{runId}/commentary` | Run ID in path | Current highlights, next steps, revision ID, and update time |
 | `GET /api/v1/report-runs/{runId}/commentary/revisions` | Run ID in path | Append-only commentary revision history and the revision used by each artifact |
@@ -373,7 +456,13 @@ constitution. Loopback binding alone is not authentication.
 | `GET /api/v1/report-runs/{runId}/artifacts/{artifactId}/content` | Run and artifact IDs in path | Streams only the artifact associated with that run after access checks; never allows arbitrary path selection |
 | `POST /api/v1/report-runs/{runId}/outlook-drafts` | Deferred; not available in the initial four phases | Reserved for a later approved Outlook integration; no draft is created in the initial release |
 | `GET /api/v1/report-runs/{runId}/outlook-drafts` | Deferred; not available in the initial four phases | Reserved for a later approved Outlook integration |
-| `GET /api/v1/workload?period=` | Reporting period; manager-only | Private workload summary loaded from separate persisted workload records; never returns stakeholder-report content |
+| `GET /api/v1/workload?period=` | Authenticated session and reporting period | Private workload aggregate loaded from separate persisted workload records; never returns stakeholder-report content |
+
+All API routes except `GET /health` and `POST /auth/session` require an
+authenticated manager session. Every state-changing request must pass an exact
+local `Origin` check; authenticated state-changing requests must also include
+the session CSRF token. Session creation is rate-limited. The backend must not
+trust a caller-supplied actor identity.
 
 `sourceMode` determines whether approved fixtures or live services are used; it
 does not permit the client to provide credentials, JQL, arbitrary Confluence
@@ -447,6 +536,28 @@ source provenance separate from values:
   "warnings": []
 }
 ```
+
+The manager-only workload response is limited to per-assignee aggregates:
+
+```json
+{
+  "period": { "start": "ISO-8601 timestamp", "end": "ISO-8601 timestamp" },
+  "generatedAt": "ISO-8601 timestamp",
+  "members": [
+    {
+      "assigneeId": "Jira account identifier",
+      "displayName": "Assignee display name",
+      "assignedOpenCount": 0,
+      "completedCount": 0,
+      "completedStoryPoints": null
+    }
+  ]
+}
+```
+
+The workload response includes no issue keys, summaries, links, or raw source
+records. A null value for completed story points means the value is unavailable,
+not zero.
 
 Commentary requests use arrays of manager-entered strings; generated email,
 PowerPoint, metrics, and run-status endpoints must not expose any content beyond
@@ -536,9 +647,10 @@ the fields allowed by the privacy rules. System status reports only
   generate a 16:9 PowerPoint deck and HTML and plain-text email summaries.
 - **FR-011**: The system MUST track execution status separately from review
   status; provide explicit **Mark reviewed** and **Approve** actions for
-  succeeded runs; and record the manager identity and timestamp for
-  each action. Only a succeeded run may be approved. Commentary edits MUST be
-  saved as revisions and invalidate review/approval of the affected run.
+  succeeded runs; and record the authenticated `manager` principal and
+  timestamp for each action. Only a succeeded run may be approved. Commentary
+  edits MUST be saved as revisions and invalidate review/approval of the
+  affected run.
 - **FR-012**: The system MUST preserve earlier report runs and outputs when a
   report is regenerated.
 - **FR-013 (Deferred beyond the initial four phases)**: If Outlook draft
@@ -559,7 +671,11 @@ the fields allowed by the privacy rules. System status reports only
 - **FR-018**: The system MUST make reported figures auditable by retaining the
   relevant query/calculation provenance in report metrics.
 - **FR-019**: The system MUST prevent secrets from appearing in frontend
-  responses, stakeholder output, logs, or version-controlled files.
+  responses, stakeholder output, logs, database configuration, or
+  version-controlled files. Jira/Confluence tokens, database credentials, the
+  manager credential, and session-signing secret MUST come from protected
+  backend runtime environment settings; local development may use a
+  git-ignored `.env` file.
 - **FR-020**: The system MUST distinguish source data that is zero, missing,
   invalid, or unavailable; it MUST NOT substitute fabricated values.
 - **FR-021**: The system MUST provide the UI screens and states defined in
@@ -569,14 +685,19 @@ the fields allowed by the privacy rules. System status reports only
   available initial-release action.
 - **FR-022**: The system MUST expose application operations through the
   `/api/v1` endpoints defined in **API Contract**, validate data at boundaries,
-  and use safe consistent error responses.
+  require the authenticated single-manager session for private operations, and
+  enforce same-origin and CSRF protections for state changes. It MUST use safe
+  consistent error responses.
 - **FR-023**: The system MUST use PostgreSQL as the source of truth for
   non-secret application/report configuration and persist configuration
-  revisions, per-run configuration snapshots, report-run metadata, aggregate
-  metrics, commentary revisions, artifact metadata, and separate manager-only
-  workload snapshots using the data model below. It MUST NOT persist raw Jira
-  issue histories or credentials. Outlook draft-attempt records are deferred
-  with that integration.
+  revisions through a host-local bootstrap/admin process, validate each
+  revision before activation, and capture the full effective non-secret
+  settings and revision ID in each run snapshot. It MUST persist report-run
+  metadata, aggregate metrics, commentary revisions, artifact metadata, and
+  separate manager-only workload snapshots using the data model below. It MUST
+  NOT persist raw credentials, raw Jira issue histories, or manager
+  authentication secrets. Outlook draft-attempt records are deferred with that
+  integration.
 - **FR-024**: The system MUST report Problem and Service Request counts as
   specified in `spec/project_spec.md` in the PowerPoint deck's issue overview:
   Problem reported and closed counts plus open-list size, and Service Request
@@ -615,17 +736,18 @@ migrations, and additional operational tables are implementation decisions for
 the plan. PostgreSQL is the source of truth for non-secret application and
 report configuration. Credentials and other secret values remain in protected
 backend runtime secret storage and are never persisted as plaintext
-configuration.
+configuration. Actor fields store the authenticated `manager` principal, not a
+claimed Windows username.
 
 | Record | Key fields to persist | Relationships and constraints |
 |---|---|---|
-| `app_configuration_revisions` | `id`, `revision_number`, non-secret `configuration_json` (JSONB), `created_at`, `created_by`, `is_active` | PostgreSQL is authoritative. A new revision is recorded for each approved configuration change; active configuration is validated before use. No credentials or secret values. |
+| `app_configuration_revisions` | `id`, `revision_number`, `schema_version`, non-secret `configuration_json` (JSONB), `validation_status`, `created_at`, `created_by` (`manager`), `activated_at`, `is_active` | PostgreSQL is authoritative. Revisions are immutable; a new revision is recorded for each approved change and is activated only after full validation. No credentials or secret values. |
 | `report_runs` | `id`, nullable `parent_run_id`, `period_start`, `period_end`, `source_mode` (`live`/`mock`), `trigger_kind` (`manual`/`scheduled`), execution `status` (`queued`/`running`/`succeeded`/`incomplete`/`failed`), review `review_status` (`pending_review`/`reviewed`/`approved`, default `pending_review`), `reviewed_at`, `reviewed_by`, `approved_at`, `approved_by`, `requested_at`, `started_at`, `completed_at`, safe `failure_code`, `warning_count` | A regeneration creates a new row linked to its parent. Prior runs are not overwritten. Only succeeded runs may be marked reviewed or approved; approval requires review. A content-changing commentary edit resets review status to `pending_review` and clears the current-cycle review/approval fields. App configuration changes apply to new runs and do not rewrite existing snapshots. `period_start` must be earlier than `period_end`; both reporting-window boundaries are inclusive. |
-| `report_config_snapshots` | `id`, `report_run_id`, `config_revision_id`, `captured_at`, non-secret effective configuration JSON | One-to-one with a run; references the active configuration revision and records the settings used for that run. Never includes credentials. |
+| `report_config_snapshots` | `id`, `report_run_id`, `config_revision_id`, `schema_version`, `captured_at`, full effective non-secret configuration JSON, logical secret-reference IDs | One-to-one with a run; references the active configuration revision and records the exact settings used. Secret references are identifiers only and never include values, hashes, or credential-bearing URLs. |
 | `report_metrics` | `report_run_id`, `schema_version`, `generated_at`, aggregate `metrics_json` (JSONB), source-query/calculation provenance, data availability indicators | Zero or one per run; failed runs may not have metrics. Payload must not contain raw issue histories. Ticket keys and summaries are permitted only for documented SLA breach and blocker details. |
 | `report_commentary_revisions` | `id`, `report_run_id`, `revision_number`, `highlights` (JSONB string array), `next_steps` (JSONB string array), `created_at`, `created_by` | Append-only revisions, ordered per run; the current revision is returned by the commentary endpoint and prior revisions remain auditable. |
 | `report_artifacts` | `id`, `report_run_id`, nullable `commentary_revision_id`, `artifact_type` (`powerpoint`, `email_html`, `email_text`, `metrics`), `storage_key`, `filename`, `content_type`, `size_bytes`, `checksum`, `generated_at` | Many artifacts may belong to one run. Store content in controlled local storage; DB holds metadata and an application-controlled relative storage key, never an arbitrary user path. Each artifact identifies the commentary revision used, when applicable. |
-| `workload_snapshots` | `id`, `period_start`, `period_end`, `generated_at`, `schema_version`, `workload_json` (JSONB), source provenance, data-availability indicators | Stored separately from stakeholder report records and artifacts; manager-only access. Do not retain unnecessary issue-level details. Apply the approved retention policy. |
+| `workload_snapshots` | `id`, `period_start`, `period_end`, `generated_at`, `schema_version`, `members` (JSONB rows of `assignee_id`, `display_name`, `assigned_open_count`, `completed_count`, nullable `completed_story_points`), source provenance, data-availability indicators, `retention_expires_at` | Stored separately from stakeholder report records and artifacts; manager-only access. No issue keys, summaries, links, or raw source records. Proposed retention is 90 days, independently enforced and subject to owner approval before production. |
 | `outlook_draft_attempts` (deferred) | `id`, `report_run_id`, `requested_at`, `completed_at`, `status`, safe `failure_code`, optional non-secret bridge reference | Not created or used in the initial four phases. If the integration is later approved, record outcome, not email body, credentials, or unnecessary recipient data; success means a draft was created, not sent. |
 
 #### Persistence and Privacy Rules
@@ -639,14 +761,21 @@ configuration.
   SLA breaches and blockers. Protect those details with manager-only access.
 - Workload snapshots are stored separately from stakeholder report records and
   artifacts, are manager-only, and are never included in stakeholder outputs.
+- Workload persistence is limited to the configured period, assignee display
+  identifier/name, assigned-open count, completed count, and completed story
+  points when available. It excludes ticket-level details. The proposed
+  workload retention is 90 days, separate from the proposed 12-month report
+  run/artifact retention and 30-day encrypted-backup retention; all values
+  require owner approval before production.
 - Artifact files reside in dated, controlled output storage. The database row
   references an artifact without granting arbitrary filesystem access.
 - Execution status and review status are distinct. Completed metrics,
   configuration snapshots, commentary revisions, and artifacts remain
   attributable to the run and inputs that produced them. Regeneration creates a
   separate run.
-- Retention and deletion periods for report runs, artifact files, and audit
-  provenance are unresolved and must be decided before production use.
+- Retention and deletion periods are applied by data class; the proposed values
+  require owner approval before production use. Deletion must also cover
+  workload snapshots in backups after the approved backup lifecycle.
 
 ## Success Criteria
 
@@ -676,17 +805,19 @@ configuration.
   primary data and actions, including empty, loading, unavailable, and failure
   states where applicable.
 - **SC-010**: Automated API tests verify each endpoint's request validation,
-  response shape, access control, and documented error behavior without live
+  response shape, manager-session access control, exact-origin and CSRF
+  protections, login rate limiting, and documented error behavior without live
   Jira or Confluence credentials.
 - **SC-011**: Persistence tests verify report-run relationships, regeneration
-  lineage, separate review and execution states, configuration snapshots,
-  commentary revision history, artifact metadata association, and exclusion of
+  lineage, separate review and execution states, configuration validation and
+  revision activation, complete per-run snapshots, commentary revision
+  history, workload expiration, artifact metadata association, and exclusion of
   credentials and raw Jira issue histories.
 - **SC-012**: Problem and Service Request metrics appear in their specified
   report locations and are not incorrectly classified as incident SLA results.
 - **SC-013**: Workload snapshots are persisted separately, are accessible only
-  through the manager-only web/API view, and are absent from stakeholder
-  artifacts.
+  through the manager-only web/API view, expire under their separate proposed
+  90-day retention policy, and are absent from stakeholder artifacts.
 
 ## Assumptions
 
@@ -694,18 +825,22 @@ configuration.
   version 1; Confluence is the source for RAID data.
 - All report recipients receive the same report; separate executive and client
   variants are out of scope.
-- The initial deployment is local to the manager's Windows machine; the
-  current Windows manager is the only application user. Multi-user account
-  management and remote access are out of scope. The API binds to loopback and
-  still enforces the constitution's authentication and authorization
-  requirements.
+- The initial deployment is local to the manager's Windows machine and has one
+  `manager` application principal authenticated with a locally provisioned app
+  credential. This is not Windows SSO. The credential file is ACL-restricted to
+  the manager and administrators; local administrators and Docker operators
+  are within the trusted host boundary. Multi-user account management and
+  remote access are out of scope. The API binds to loopback and enforces the
+  constitution's authentication and authorization requirements.
 - Windows Task Scheduler is available for scheduled generation. Desktop
   Outlook is required only if the deferred Outlook integration is later
   approved.
 - PostgreSQL is the source of truth for non-secret application/report
   configuration, report runs and review state, and separate manager-only
   workload snapshots. Each run captures the configuration revision it used;
-  retention periods require confirmation.
+  proposed report/artifact retention is 12 months, workload retention is 90
+  days, and encrypted backup retention is 30 days. The owner must approve or
+  replace these values before production.
 - React, Node.js, Express, PostgreSQL, Docker, and Outlook integration versions
   and architecture are governed by `spec/project_spec.md` and
   `spec/constitution.md`, not selected by this feature specification.
@@ -734,10 +869,9 @@ configuration.
   or team-managed?
 - Which Jira field (component, label, or another field) defines incident
   categories and L2 escalations?
-- What retention period applies to report-run data, generated artifacts,
-  workload snapshots, and audit provenance?
-- Which local mechanism will enforce the current Windows manager identity for
-  authentication and authorization on the loopback API?
+- Confirm or replace the proposed retention periods (12 months for report runs
+  and artifacts, 90 days for workload snapshots, and 30 days for encrypted
+  backups) before production use.
 - For the deferred Outlook integration, which Outlook profile and recipient
   list should be used when creating drafts?
 - Are the default RAG thresholds and 80% SLA at-risk threshold approved?
