@@ -338,14 +338,21 @@ navigable shell and safe shared states.
 
 Acceptance criteria:
 
-- [ ] Application/business settings are read from PostgreSQL as the source of
-  truth and have validated, versioned revisions.
-- [ ] A host-local bootstrap/admin process can create or update configuration;
-  configuration writes are not exposed through the UI.
+- [x] Application/business settings are read from PostgreSQL as the source of
+  truth and have validated, versioned revisions. (`configuration-repository.ts`
+  reads the active revision; revisions are numbered and only one is active.
+  Verified against PostgreSQL 15.20.)
+- [x] A host-local bootstrap/admin process can create or update configuration;
+  configuration writes are not exposed through the UI. (`configure.ts` runs
+  locally; no HTTP route writes configuration.)
 - [ ] Effective non-secret settings are snapshotted for each run; secret
-  material is external and only secret references are persisted.
+  material is external and only secret references are persisted. OPEN: the
+  per-run snapshot needs the run record, which is created in F1-02. Secret-like
+  keys are rejected by the schema.
 - [ ] Invalid required configuration returns actionable errors and cannot
-  create a successful run.
+  create a successful run. PARTIAL: invalid configuration is rejected with
+  actionable messages and no revision is written. The run-blocking half belongs
+  to F1-02.
 
 ### F1-02 — Implement report-run lifecycle and history API
 
