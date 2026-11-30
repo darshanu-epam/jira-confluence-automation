@@ -63,6 +63,13 @@ const mapDomainError = (
         message: 'Pagination cursor is invalid',
         details: [{ location: 'query', path: 'cursor', code: 'invalid' }],
       };
+    case 'NoActiveConfigurationError':
+      return {
+        status: 422,
+        code: ERROR_CODES.configurationInvalid,
+        message: 'No valid active configuration exists; run the local bootstrap command',
+        details: [],
+      };
     case 'InvalidRunTransitionError':
       return {
         status: 409,

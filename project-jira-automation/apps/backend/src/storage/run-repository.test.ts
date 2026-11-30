@@ -1,4 +1,4 @@
-import { fileURLToPath } from 'node:url';
+﻿import { fileURLToPath } from 'node:url';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { computeReportingWindow } from '../runs/reporting-window.js';
@@ -18,6 +18,8 @@ const databaseUrl = process.env.TEST_DATABASE_URL;
 const describeWithDatabase = databaseUrl ? describe : describe.skip;
 
 const window = computeReportingWindow(new Date('2026-11-27T12:00:00+05:30'));
+// Each run needs a configuration snapshot; this fixture stands in for an active revision.
+const snapshot = { configRevisionId: '1', schemaVersion: 1, configuration: { schemaVersion: 1 } };
 const principal = 'manager';
 const endpoint = 'report-runs:create' as const;
 
@@ -44,7 +46,7 @@ describeWithDatabase('run repository (PostgreSQL)', () => {
   });
 
   it('creates a queued run with its reporting period', async () => {
-    const run = await createRun(pool, { sourceMode: 'mock', window });
+    const run = await createRun(pool, { sourceMode: 'mock', window, snapshot });
     expect(run.status).toBe('queued');
     expect(run.reviewStatus).toBe('pending_review');
     expect(run.periodStart.toISOString()).toBe(window.start.toISOString());
@@ -58,7 +60,12 @@ describeWithDatabase('run repository (PostgreSQL)', () => {
       key: 'key-0001-abcdef',
       fingerprint: 'fp-1',
     };
-    const first = await createRun(pool, { sourceMode: 'mock', window, idempotency: context });
+    const first = await createRun(pool, {
+      sourceMode: 'mock',
+      window,
+      idempotency: context,
+      snapshot,
+    });
     const replay = await findRunByIdempotencyKey(pool, context);
     expect(replay?.id).toBe(first.id);
   });
@@ -70,7 +77,7 @@ describeWithDatabase('run repository (PostgreSQL)', () => {
       key: 'key-0002-abcdef',
       fingerprint: 'fp-1',
     };
-    await createRun(pool, { sourceMode: 'mock', window, idempotency: context });
+    await createRun(pool, { sourceMode: 'mock', window, idempotency: context, snapshot });
     await expect(
       findRunByIdempotencyKey(pool, { ...context, fingerprint: 'fp-2' }),
     ).rejects.toBeInstanceOf(IdempotencyConflictError);
@@ -83,7 +90,7 @@ describeWithDatabase('run repository (PostgreSQL)', () => {
       key: 'key-0003-abcdef',
       fingerprint: 'fp-1',
     };
-    await createRun(pool, { sourceMode: 'mock', window, idempotency: context });
+    await createRun(pool, { sourceMode: 'mock', window, idempotency: context, snapshot });
     const regenerate = await findRunByIdempotencyKey(pool, {
       ...context,
       endpointScope: 'report-runs:regenerate',
@@ -98,18 +105,23 @@ describeWithDatabase('run repository (PostgreSQL)', () => {
       key: 'key-0004-abcdef',
       fingerprint: 'fp-1',
     };
-    await createRun(pool, { sourceMode: 'mock', window, idempotency: context });
+    await createRun(pool, { sourceMode: 'mock', window, idempotency: context, snapshot });
     const before = await pool.query<{ count: string }>('SELECT COUNT(*) AS count FROM report_runs');
     await expect(
-      createRun(pool, { sourceMode: 'mock', window, idempotency: context }),
+      createRun(pool, { sourceMode: 'mock', window, idempotency: context, snapshot }),
     ).rejects.toThrow();
     const after = await pool.query<{ count: string }>('SELECT COUNT(*) AS count FROM report_runs');
     expect(after.rows[0]?.count).toBe(before.rows[0]?.count);
   });
 
   it('keeps prior runs when a regeneration links to its parent', async () => {
-    const parent = await createRun(pool, { sourceMode: 'mock', window });
-    const child = await createRun(pool, { sourceMode: 'mock', window, parentRunId: parent.id });
+    const parent = await createRun(pool, { sourceMode: 'mock', window, snapshot });
+    const child = await createRun(pool, {
+      sourceMode: 'mock',
+      window,
+      parentRunId: parent.id,
+      snapshot,
+    });
     expect(child.parentRunId).toBe(parent.id);
     expect((await getRun(pool, parent.id)).id).toBe(parent.id);
   });
@@ -123,7 +135,7 @@ describeWithDatabase('run repository (PostgreSQL)', () => {
   it('pages history newest first with stable, non-overlapping cursors', async () => {
     const created = [];
     for (let index = 0; index < 5; index += 1) {
-      created.push(await createRun(pool, { sourceMode: 'mock', window }));
+      created.push(await createRun(pool, { sourceMode: 'mock', window, snapshot }));
     }
     const seen: string[] = [];
     let cursor: string | undefined;

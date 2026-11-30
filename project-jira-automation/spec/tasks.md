@@ -1,6 +1,6 @@
 # Implementation Tasks
 
-**Status:** In progress; 10 of 45 tasks accepted; F1-01 and F1-02 partially complete; prototype has 9 open tasks
+**Status:** In progress; 12 of 19 in-scope tasks accepted; 7 open (F1-03, F2-01, F2-02, F3-01, F5-01, F7-01, TEST-01)
 **Baseline:** [plan.md](./plan.md) and [specification.md](./specification.md)
 **Convention:** A task is complete only when its acceptance criteria pass and
 its specification traceability is recorded. Do not start a later feature slice
@@ -345,14 +345,15 @@ Acceptance criteria:
 - [x] A host-local bootstrap/admin process can create or update configuration;
   configuration writes are not exposed through the UI. (`configure.ts` runs
   locally; no HTTP route writes configuration.)
-- [ ] Effective non-secret settings are snapshotted for each run; secret
-  material is external and only secret references are persisted. OPEN: the
-  per-run snapshot needs the run record, which is created in F1-02. Secret-like
-  keys are rejected by the schema.
-- [ ] Invalid required configuration returns actionable errors and cannot
-  create a successful run. PARTIAL: invalid configuration is rejected with
-  actionable messages and no revision is written. The run-blocking half belongs
-  to F1-02.
+- [x] Effective non-secret settings are snapshotted for each run; secret
+  material is external and only secret references are persisted. (Each run
+  creation writes `report_config_snapshots` in the same transaction as the run,
+  recording the active revision ID and its settings. Secret-like keys are rejected
+  by the schema. Verified: a later revision does not change an earlier run's
+  snapshot.)
+- [x] Invalid required configuration returns actionable errors and cannot
+  create a successful run. (No active revision returns 422 `CONFIGURATION_INVALID`
+  and writes no run; invalid revisions are never activated.)
 
 ### F1-02 — Implement report-run lifecycle and history API
 
@@ -370,11 +371,11 @@ Acceptance criteria:
 - [x] Run history is stably ordered and uses bounded, validated pagination.
   (Newest first by `(requested_at, id)`; `limit` 1-100; opaque cursors; tampered
   cursors return 400.)
-- [ ] Each run records reporting period, source/trigger, safe errors/warnings,
-  configuration revision, and regeneration lineage. PARTIAL: period, source,
-  trigger, safe failure code, warning count, and `parentRunId` are recorded. The
-  configuration revision is not yet linked to the run; that is the per-run snapshot
-  still open under F1-01. Regeneration HTTP endpoint stays 501 until a later task.
+- [x] Each run records reporting period, source/trigger, safe errors/warnings,
+  configuration revision, and regeneration lineage. (Period, source, trigger, safe
+  failure code, warning count, configuration revision via snapshot, and
+  `parentRunId` are recorded. `POST /report-runs/{runId}/regenerate` creates a
+  linked run under its own idempotency scope and leaves the parent unchanged.)
 - [x] Tests verify unknown run IDs, duplicate requests, invalid transitions,
   and preservation of prior runs. (45 backend tests pass against PostgreSQL
   15.20, including 9 repository and 6 route tests for these cases.)

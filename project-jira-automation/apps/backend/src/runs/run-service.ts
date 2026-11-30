@@ -9,6 +9,7 @@ import {
   type ReportRun,
 } from '../storage/run-repository.js';
 import { computeReportingWindow, parseAsOf } from './reporting-window.js';
+import { getActiveConfiguration } from '../storage/configuration-repository.js';
 
 const toView = (run: ReportRun): RunView => ({
   id: run.id,
@@ -44,6 +45,9 @@ export const createRunService = (pool: Pool): RunService => ({
       return { run: toView(existing), replayed: true };
     }
 
+    // Fail closed: a missing active revision blocks the run before anything is written.
+    const active = await getActiveConfiguration(pool);
+
     // The reporting window uses asOf when supplied, otherwise the run timestamp.
     const now = new Date();
     const asOf = input.asOf ? parseAsOf(input.asOf, now) : now;
@@ -52,6 +56,48 @@ export const createRunService = (pool: Pool): RunService => ({
       window: computeReportingWindow(asOf),
       ...(input.parentRunId ? { parentRunId: input.parentRunId } : {}),
       idempotency: context,
+      snapshot: {
+        configRevisionId: active.id,
+        schemaVersion: active.schemaVersion,
+        configuration: active.configuration,
+      },
+    });
+    return { run: toView(run), replayed: false };
+  },
+
+  async regenerate(input) {
+    // The parent must exist; regeneration never overwrites it.
+    const parent = await getRun(pool, input.parentRunId);
+    const fingerprint = fingerprintOf({
+      sourceMode: input.sourceMode ?? parent.sourceMode,
+      asOf: input.asOf,
+    });
+    const context = {
+      principalScope: input.principal,
+      endpointScope: 'report-runs:regenerate' as const,
+      key: input.idempotencyKey,
+      fingerprint,
+    };
+
+    const existing = await findRunByIdempotencyKey(pool, context);
+    if (existing) {
+      return { run: toView(existing), replayed: true };
+    }
+
+    // Build the child directly so it is recorded under the regeneration scope, not creation.
+    const now = new Date();
+    const asOfDate = input.asOf ? parseAsOf(input.asOf, now) : now;
+    const active = await getActiveConfiguration(pool);
+    const run = await createRun(pool, {
+      sourceMode: input.sourceMode ?? parent.sourceMode,
+      window: computeReportingWindow(asOfDate),
+      parentRunId: parent.id,
+      idempotency: context,
+      snapshot: {
+        configRevisionId: active.id,
+        schemaVersion: active.schemaVersion,
+        configuration: active.configuration,
+      },
     });
     return { run: toView(run), replayed: false };
   },

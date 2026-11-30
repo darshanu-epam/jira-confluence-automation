@@ -17,11 +17,18 @@ export interface ReportRun {
   requestedAt: Date;
 }
 
+export interface RunConfigurationSnapshot {
+  configRevisionId: string;
+  schemaVersion: number;
+  configuration: unknown;
+}
+
 export interface CreateRunInput {
   sourceMode: 'live' | 'mock';
   window: ReportingWindow;
   parentRunId?: string;
   idempotency?: IdempotencyContext;
+  snapshot: RunConfigurationSnapshot;
 }
 
 export interface IdempotencyContext {
@@ -98,6 +105,18 @@ const insertRunWithJob = async (client: PoolClient, input: CreateRunInput): Prom
   if (!run) {
     throw new Error('Run insert returned no row');
   }
+
+  await client.query(
+    `INSERT INTO report_config_snapshots
+       (report_run_id, config_revision_id, schema_version, configuration_json)
+     VALUES ($1, $2, $3, $4)`,
+    [
+      runId,
+      input.snapshot.configRevisionId,
+      input.snapshot.schemaVersion,
+      JSON.stringify(input.snapshot.configuration),
+    ],
+  );
 
   const idem = input.idempotency;
   await client.query(

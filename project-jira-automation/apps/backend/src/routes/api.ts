@@ -61,6 +61,13 @@ export interface RunService {
     cursor: string | undefined,
   ): Promise<{ items: RunView[]; nextCursor: string | null }>;
   get(runId: string): Promise<RunView>;
+  regenerate(input: {
+    parentRunId: string;
+    sourceMode: 'live' | 'mock' | undefined;
+    asOf: string | undefined;
+    idempotencyKey: string;
+    principal: string;
+  }): Promise<{ run: RunView; replayed: boolean }>;
 }
 
 export interface RunView {
@@ -138,6 +145,25 @@ const registerRunRoutes = (apiRouter: Router, runs: RunService | undefined): voi
       next(error);
     }
   });
+
+  apiRouter.post('/report-runs/:runId/regenerate', async (request, response, next) => {
+    try {
+      const parentRunId = parseParam(reportRunIdSchema, request.params.runId ?? '', 'run');
+      const body = parseBody(regenerateReportRunSchema, request);
+      const key = requireIdempotencyKey(request);
+      const { run, replayed } = await runs.regenerate({
+        parentRunId,
+        sourceMode: body.sourceMode,
+        asOf: body.asOf,
+        idempotencyKey: key,
+        principal: 'manager',
+      });
+      response.setHeader('Retry-After', '2');
+      response.status(replayed ? 200 : 202).json(run);
+    } catch (error) {
+      next(error);
+    }
+  });
 };
 
 const requireIdempotencyKey = (request: Request): string => {
@@ -161,12 +187,6 @@ const registerUnimplementedRoutes = (apiRouter: Router): void => {
   apiRouter.get('/auth/session', (_request, response) => notImplemented(response));
   apiRouter.delete('/auth/session', (_request, response) => notImplemented(response));
   apiRouter.get('/system/status', (_request, response) => notImplemented(response));
-
-  apiRouter.post('/report-runs/:runId/regenerate', (request, response) => {
-    parseParam(reportRunIdSchema, request.params.runId ?? '', 'run');
-    parseBody(regenerateReportRunSchema, request);
-    notImplemented(response);
-  });
 
   apiRouter.post('/report-runs/:runId/review', (request, response) => {
     parseParam(reportRunIdSchema, request.params.runId ?? '', 'run');

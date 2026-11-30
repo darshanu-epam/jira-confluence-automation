@@ -3,6 +3,7 @@ export const ERROR_CODES = {
   originOrCsrf: 'ORIGIN_OR_CSRF_REJECTED',
   notFound: 'NOT_FOUND',
   conflict: 'CONFLICT',
+  configurationInvalid: 'CONFIGURATION_INVALID',
   requestTooLarge: 'REQUEST_TOO_LARGE',
   notImplemented: 'NOT_IMPLEMENTED',
   serviceUnavailable: 'SERVICE_UNAVAILABLE',
