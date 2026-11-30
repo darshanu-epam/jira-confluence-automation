@@ -13,21 +13,22 @@ prototype of **18 tasks** (from 38). Tasks marked **OUT OF SCOPE (prototype)** a
 not started. Tasks marked **MERGED** are not separate work; their in-scope criteria
 are carried by the named task.
 
-Prototype task order (12 remaining tasks):
+Prototype task order (12 open tasks; 12 table rows):
 
 | # | Task | Content |
 |---|---|---|
 | 1 | FE-01 | React/Vite tooling, shell, routing, typed API client (absorbs FE-02, FE-03) |
 | 2 | BE-03/BE-04 | Migrations, database access, and foundational persistence schema |
 | 3 | BE-05/BE-06 | API contracts, middleware, health/readiness, and local request protections |
-| 4 | F1-01/F1-02 | Database-backed configuration and run lifecycle/history API |
-| 5 | F1-03/F5-05 | Run, generation, review, and commentary UI with review/approval API |
-| 6 | F2-01 | Jira client and normalization |
-| 7 | F2-02/F2-03/F2-04 | Incident metrics, SLA, Problem/Service Request counts, and metrics API (absorbs F2-05) |
-| 8 | F3-01 | Sprint metrics |
-| 9 | F5-01/F5-02 | Report model and PowerPoint deck with metrics JSON and artifact storage (absorbs F5-04) |
-| 10 | F7-01 | Durable worker job processing |
-| 11 | TEST-01 | Clean-environment integration flow |
+| 4 | F1-01 | Database-backed configuration |
+| 5 | F1-02 | Run lifecycle and history API |
+| 6 | F1-03/F5-05 | Run, generation, review, and commentary UI with review/approval API |
+| 7 | F2-01 | Jira client and normalization |
+| 8 | F2-02/F2-03/F2-04 | Incident metrics, SLA, Problem/Service Request counts, and metrics API (absorbs F2-05) |
+| 9 | F3-01 | Sprint metrics |
+| 10 | F5-01/F5-02 | Report model and PowerPoint deck with metrics JSON and artifact storage (absorbs F5-04) |
+| 11 | F7-01 | Durable worker job processing |
+| 12 | TEST-01 | Clean-environment integration flow |
 
 Merged tasks keep every in-scope acceptance criterion of their source tasks. Their
 combined scope is larger per task, but no feature is removed.
