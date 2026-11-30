@@ -8,7 +8,7 @@ Report audience: Executive leadership and client representatives
 
 ## 1. Purpose and scope
 
-Provide the L3 Support Project Manager with a local web application that generates a weekly status report from Jira Cloud and a hand-maintained Confluence RAID page. The report covers L3 incident statistics, SLA performance, sprint delivery progress, blockers, RAID items, dependencies, decisions and next steps. It is delivered as a PowerPoint deck plus an email summary, produced as a draft every Friday for manager review before creating an Outlook draft.
+Provide the L3 Support Project Manager with a local web application that generates a weekly status report from Jira Cloud and a hand-maintained Confluence RAID page. The report covers L3 incident statistics, SLA performance, sprint delivery progress, blockers, RAID items, dependencies, decisions and next steps. It is delivered as a PowerPoint deck plus an email summary for manager review each Friday. Live Outlook draft creation is deferred beyond the initial four phases.
 
 The manager is the primary application user and retains control of all external delivery. Executives and client representatives are report recipients, not application users.
 
@@ -42,20 +42,20 @@ The manager is the primary application user and retains control of all external 
 | Detail level | Aggregates, plus ticket keys and summaries only for SLA breaches and blockers |
 | Per-person data | Team level only in the report; separate private per-person view for the manager |
 | Trend | 2 weeks (current week vs previous week) |
-| Commentary | Auto-generated from data; manager may edit it in the web application before creating a draft |
+| Commentary | Auto-generated from data; manager may edit it in the web application before generating final artifacts |
 | Schedule and review | Report generated Friday 18:00 IST for manager review; Outlook draft creation is deferred beyond the initial four phases |
 | Hosting | Manager's Windows laptop, Windows Task Scheduler |
-| Email delivery | Outlook draft created through desktop Outlook |
+| Email delivery | The application generates an email summary artifact; it does not create Outlook drafts or send email in the initial four phases |
 | Target web stack | React 18.3.1, Vite 8.4.0, TypeScript 7.0.2, Node.js 26.13.1, npm 11.20.0, Express 5.3.0, PostgreSQL 15.20 |
 | Containers | Docker Compose; PostgreSQL uses the `postgres:15.20` image |
 | Existing implementation | The Python package is legacy/reference during migration; new web features use the target web stack |
 
 ## 3. Users and workflow
 
-1. Friday 18:00 IST: Windows Task Scheduler invokes the Node.js worker, which generates a draft deck, email body and metrics for a dated report run.
+1. Friday 18:00 IST: Windows Task Scheduler invokes the Node.js worker, which generates a deck, email summary and metrics artifacts for a dated report run.
 2. The manager reviews the report in the React web application, adds or edits commentary, and re-runs generation if needed.
-3. The manager chooses **Create Outlook draft**; the backend asks the Windows-hosted Outlook bridge to create a draft with the email body and deck attached.
-4. The manager checks the draft in Outlook and presses Send. The application never sends stakeholder email automatically.
+3. The manager downloads or otherwise uses the reviewed artifacts outside the application. Outlook draft creation and the Outlook bridge are deferred and are not part of this release.
+4. The application does not send stakeholder email.
 
 ## 4. Data model and Jira mapping
 
@@ -177,7 +177,7 @@ Problems are counted separately from incidents: reported means created in the re
 HTML body with overall status, KPI row, key messages, SLA table, top risks, decisions needed and next steps; the deck is attached. A plain-text alternative is included.
 
 ### 6.3 Commentary
-Key messages and next steps are generated from the data (for example, "17 incidents fixed of 21 reported; backlog down 3 to 9"). The manager may add or edit highlights and next steps in the web application before creating the Outlook draft. Commentary is saved with its report run and merged into the generated outputs.
+Key messages and next steps are generated from the data (for example, "17 incidents fixed of 21 reported; backlog down 3 to 9"). The manager may add or edit highlights and next steps in the web application before generating final artifacts. Commentary is saved with its report run and merged into the generated outputs.
 
 ### 6.4 Privacy rules
 - Aggregates everywhere; keys and summaries only for SLA breaches and blockers.
@@ -187,7 +187,7 @@ Key messages and next steps are generated from the data (for example, "17 incide
 ## 7. Architecture
 
 ### 7.1 Components
-- React 18 frontend, built with Vite: review report runs, edit commentary, inspect aggregate metrics and initiate draft creation.
+- React 18 frontend, built with Vite: review report runs, edit commentary, inspect aggregate metrics and preview/download report artifacts.
 - Express API: validates requests, exposes versioned JSON endpoints and coordinates application services; it is the only web tier permitted to access Jira, Confluence or PostgreSQL.
 - PostgreSQL 15: persists application configuration, report-run metadata, review state and other explicitly approved application data. Raw Jira issue data is not retained beyond the documented need.
 - Jira client: search with `POST /rest/api/3/search/jql` (token pagination, `expand=changelog`); Agile endpoints for the board, sprints and sprint issues.
@@ -198,7 +198,7 @@ Key messages and next steps are generated from the data (for example, "17 incide
 - Deck builder: generates the PowerPoint deck using a Node-compatible library selected during implementation.
 - Email builder: generates HTML and plain-text summaries.
 - Worker: consumes durable report-generation jobs; Task Scheduler invokes the host-local enqueue workflow. Workload aggregation is exposed through the manager-only web/API using shared backend services.
-- Outlook bridge: a Windows-hosted Node.js process creates an Outlook desktop draft through COM. It is not run in the Linux containers used by Docker Desktop.
+- Outlook bridge: deferred beyond the initial four phases; no bridge is implemented or invoked in this release.
 - Shared package: contains API contracts and validation types shared by the frontend and backend.
 
 ### 7.2 Suggested layout
@@ -219,7 +219,7 @@ project-jira-automation/
         storage/
       migrations/                versioned PostgreSQL schema migrations
     worker/src/                  scheduled and on-demand report jobs
-    outlook-bridge/src/          Windows-hosted Outlook COM adapter
+    outlook-bridge/src/          deferred future scope; not created in this release
   packages/shared/src/           shared request/response types and schemas
   config/
     report-config.yaml           field names, mappings, SLA/RAG targets
@@ -246,7 +246,7 @@ project-jira-automation/
 | Express | 5.3.0 |
 | PostgreSQL | 15.20, run from the `postgres:15.20` Docker image |
 | Container runtime/orchestration baseline | Docker Desktop 4.100.1, Engine 29.9.3, Docker Compose 5.7.1 |
-| Outlook integration | Windows desktop Outlook via a separate host-side COM bridge |
+| Outlook integration | Deferred beyond the initial four phases; no live draft capability in this release |
 
 Pin application dependencies in package manifests and lockfiles. Patch and security
 updates must be reviewed and tested before adoption; do not silently change major
@@ -260,7 +260,7 @@ versions.
 - PostgreSQL credentials are available only to backend/worker services; never expose them or Atlassian credentials to the browser. Secrets are never committed, returned by an API, or logged.
 
 ### 7.5 Coding standards and file organization
-- Use TypeScript for frontend, backend, worker, Outlook bridge and shared application code; enable strict type checking and avoid `any` unless an exception is documented.
+- Use TypeScript for frontend, backend, worker and shared application code; any future, separately approved Outlook bridge must follow the same strict type checking and avoid `any` unless an exception is documented.
 - Use PascalCase for React component files and component/type/class names (`ReportSummary.tsx`, `ReportSummary`). Use camelCase for functions, variables and methods; custom React hooks use the `use` prefix.
 - Use kebab-case for non-component module filenames and feature directories. Tests use `*.test.ts` or `*.test.tsx` and sit beside the module or in the matching `tests/web/` area.
 - Organize frontend code by feature under `apps/frontend/src/features/`; place reusable UI in `components/` and HTTP client code in `api/`.
@@ -274,9 +274,9 @@ versions.
 - Windows Task Scheduler invokes a host-local PowerShell launcher each Friday at 18:00 using the `India Standard Time` zone. The launcher checks Docker readiness, starts or reuses PostgreSQL/backend/worker services, waits up to 120 seconds for readiness, and uses a local backend enqueue command rather than an unauthenticated scheduling endpoint.
 - Enable "run as soon as possible after a missed start," ignore overlapping launcher instances, and retry a failed launcher at most three times, five minutes apart. If several weekly runs were missed, enqueue only the latest missed reporting period.
 - The laptop must be on or allowed to wake; otherwise the latest missed period is enqueued when the launcher next runs. A unique scheduled-period key prevents duplicate scheduled runs; an intentional rerun creates a linked report run.
-- The manager reviews the generated report in the web application. **Create Outlook draft** creates a desktop Outlook draft only; the manager presses Send.
-- The Outlook bridge runs on the Windows host, not in the Linux containers. It must authenticate requests and be restricted to the local application.
-- Draft folders are dated, so re-runs never overwrite a previous week.
+- The manager reviews and approves generated artifacts in the web application. The application does not expose a draft-creation action or endpoint, and the Outlook bridge is not included in this release.
+- A future Outlook bridge requires renewed scope approval and a separate specification and release gate; it must run on the Windows host, not in Linux containers.
+- Regeneration creates a linked report run and preserves prior runs and artifacts.
 
 ## 9. Non-functional requirements
 - Reliability: Jira and Confluence calls use 5-second connect and 30-second response timeouts; retry transient network failures, HTTP 429 and 5xx for at most three attempts with jittered backoff and capped `Retry-After`. Worker retries are bounded, use the same run identity, and fail with clear, actionable messages; never emit a partial report silently.
@@ -290,16 +290,16 @@ versions.
 
 ### Testing
 - Unit tests for window maths, business-hours elapsed time, SLA met/breach/pending, aging, trend and RAG.
-- Parser tests using recorded Jira and Confluence sample payloads.
-- Mock-data mode to build a full deck and email without API access.
+- Parser tests using synthetic or sanitized Jira and Confluence fixtures; never commit production payloads.
+- Mock-data mode and the canonical synthetic acceptance fixtures to build a full deck and email without API access.
 - Deck smoke test (slide count, no empty tables) and manual visual check in PowerPoint.
 
 ### Acceptance criteria
 - Docker Compose starts the frontend, backend, worker and PostgreSQL services with health checks and persistent database storage.
 - The React frontend can review generated reports and manager-only workload data through validated Express API endpoints.
-- For one real week, incident counts, SLA results and sprint figures match manual Jira checks.
-- The worker produces the scheduled draft on Friday 18:00 IST without manual intervention when the laptop and required services are available.
-- The manager can create an Outlook draft with the correct body and deck attachment; the application never sends it automatically.
+- For one explicitly authorized historical week, incident counts, SLA results and sprint figures match signed-off manual Jira checks.
+- The worker produces the scheduled report run and artifacts on Friday 18:00 IST without manual intervention when the laptop and required services are available.
+- Outlook draft creation is explicitly out of scope: no bridge, active UI action, or API endpoint is shipped. The application never sends stakeholder email.
 - Internal-only data and per-person figures never appear in the deck or email.
 
 ## 11. Open questions and assumptions to confirm
@@ -311,7 +311,7 @@ versions.
 5. How "Escalated from L2" and incident categories are recorded in Jira (field, label or component); both are optional in v1.
 6. Confirm the proposed RAG thresholds and 80% at-risk threshold.
 7. Story points field name and whether the project is company-managed or team-managed.
-8. Whether desktop Outlook is installed and which profile to use; recipient lists.
+8. For any separately approved future Outlook scope, whether desktop Outlook is installed and which profile and recipient lists to use.
 9. A read-only Atlassian service account or the manager's own API token.
 10. Confirm the required Jira terminal/Done status mappings for Problem and Service Request counts.
 11. With a 2-week trend, charts are comparisons rather than long trends; revisit if longer history is wanted.
@@ -320,9 +320,10 @@ versions.
 
 | Phase | Outcome |
 |---|---|
-| 1. Foundations | Docker Compose, PostgreSQL schema/migrations, React and Express foundations, configuration, Jira client, shared models and mock data |
-| 2. Metrics | Incident, SLA, aging, sprint, RAG; unit tests |
-| 3. Report | PowerPoint and email generation, React review UI, manager-edited commentary |
-| 4. RAID | Confluence reader and RAID slides |
-| 5. Delivery | Node.js worker, Windows Outlook bridge, Task Scheduler setup |
-| 6. Validation | One live week checked against Jira; fix gaps; first real run |
+| 1. Backend setup | Database, migrations, backend/API and worker skeleton, configuration, and shared contracts |
+| 2. Frontend setup | React UI skeleton, routing, and API integration shell |
+| 3. Feature implementation | Implement one feature at a time: integrations, metrics, report artifacts, review, RAID, workload, and scheduling |
+| 4. Integration and testing | Run required automated suites, verify sanitized fixtures and authorized historical results, benchmark, and pass the release gate |
+
+Live Outlook draft creation and sending are excluded from all four phases and
+require renewed scope approval and a separate follow-on milestone.

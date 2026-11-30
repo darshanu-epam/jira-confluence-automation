@@ -1,6 +1,6 @@
 # Implementation Tasks
 
-**Status:** In progress; 4 of 45 tasks accepted after verification
+**Status:** In progress; 5 of 45 tasks accepted after verification
 **Baseline:** [plan.md](./plan.md) and [specification.md](./specification.md)
 **Convention:** A task is complete only when its acceptance criteria pass and
 its specification traceability is recorded. Do not start a later feature slice
@@ -101,12 +101,12 @@ Acceptance criteria:
 
 Acceptance criteria:
 
-- [ ] A sanitized fixture set and manually checked expected results cover
+- [x] A sanitized fixture set and manually checked expected results cover
   incident, SLA, sprint, RAID, Problem, and Service Request metrics.
-- [ ] The performance test environment/data size and the under-five-minute
+- [x] The performance test environment/data size and the under-five-minute
   measurement boundary are documented.
-- [ ] The required automated test suites and release gate are listed.
-- [ ] The Phase 1–4 release boundary explicitly excludes live Outlook draft
+- [x] The required automated test suites and release gate are listed.
+- [x] The Phase 1–4 release boundary explicitly excludes live Outlook draft
   creation.
 
 ## Phase 1 — Backend Setup (Database and API Skeleton)

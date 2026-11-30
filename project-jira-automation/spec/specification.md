@@ -1178,6 +1178,70 @@ claimed Windows username.
   through the manager-only web/API view, expire under their owner-approved
   90-day retention policy, and are absent from stakeholder artifacts.
 
+## Acceptance Fixtures and Release Gate
+
+### Sanitized Fixtures and Expected Results
+
+Acceptance inputs are deterministic synthetic records only. Use `SYN-` IDs,
+fictional users, and test-only Jira/Confluence mappings; do not copy production
+keys, names, descriptions, credentials, or payloads into fixtures. The
+following expected results are manually checked against **Domain Rules and
+Expected Examples** and are the canonical regression baseline:
+
+| Fixture | Synthetic inputs | Expected results |
+|---|---|---|
+| Incident window | Window `2026-11-23T00:00+05:30` through `2026-11-27T18:00+05:30`. `SYN-I-01` is created Monday 09:00, first leaves To Do Tuesday 10:00, resolves Wednesday 12:00, and reopens Thursday 09:00. `SYN-I-02` is created Thursday 17:00 and remains open without a qualifying response. | Reported `2`; addressed `1`; fixed `1`; reopened `1`; MTTA `25 hours`; MTTR `51 hours`; backlog `0` at window start and `2` at window end. `SYN-I-01` is counted once in Addressed despite both its transition and resolution. |
+| SLA outcomes | `SYN-SLA-P1-MET`: P1 created Monday 09:00, responds 09:10, resolves 10:00. `SYN-SLA-P1-BREACH`: P1 created Monday 09:00, no response, still open at Friday 18:00. Separate clock case `SYN-SLA-P3-BIZ` responds Monday 10:00 after creation Friday 16:00. | First P1 meets response and resolution; second P1 breaches both at evaluation. Each P1 compliance is `1/2 = 50%` and P1 RAG is Red. The P3 response elapsed time is 3 business hours and meets its 4-hour target. The overlap case in the domain examples subtracts 3 business hours, not 4; zero eligible cases yields unavailable compliance. |
+| Sprint scope | Sprint duration is 10 equal test days; evaluate at day 5. Start members are `SYN-S-01` (8 points) and `SYN-S-02` (5). `SYN-S-03` (3) and `SYN-S-04` (2) are added after start; `SYN-S-03` is removed and re-added, and `SYN-S-04` is removed. `SYN-S-01` (8) is Done at evaluation; `SYN-S-02` and `SYN-S-03` remain current. `SYN-S-05` is created after start but never added. | Planned `13`; gross added `5`; current committed `16`; completed `8`; remaining `8`; expected progress `50%`; completion `50%`; pace `0` percentage points (Green). Re-addition adds no scope twice; removed `SYN-S-04` is not current scope; `SYN-S-05` is excluded. Closed-sprint values `20`, `25`, `30` produce velocity `25`; only two usable closed sprints produce unavailable velocity. |
+| RAID exposure | Snapshot contains three open High Risk/Issue rows, one closed High Risk row, one open Medium Risk row, and one open High Change Request row. | Only the three open High Risk/Issue rows count; exposure `3`, Red. Boundary counts `0`, `1`, `2`, `3` map to Green, Amber, Amber, Red. |
+| Problem and Service Request | Previous window: Problem `SYN-P-03` and Service Request `SYN-R-01` are created and remain open. Current window: Problems `SYN-P-01` (created and Done), `SYN-P-02` (created and open), and `SYN-P-03` (Done); Service Requests `SYN-R-02` (created and Done) and `SYN-R-03` (created and open), with `SYN-R-01` also transitioning to Done. | Previous: Problems reported `1`, closed `0`, open at end `1`; Service Requests reported `1`, fixed `0`. Current: Problems reported `2`, closed `2`, open at end `1`; Service Requests reported `2`, fixed `2`. None receives incident SLA or affects incident/SLA RAG. |
+
+RAG boundary tests also assert SLA `95.00%` Green, `94.99%` and `90.00%`
+Amber, `89.99%` Red; sprint pace `-10` Green, `-10.01` and `-20` Amber,
+`-20.01` Red; and required unavailable input produces overall `unknown`, not
+zero or Green. Compare counts and timestamps exactly and compare calculated
+values before display rounding.
+
+### Performance Measurement Profile
+
+Use the Windows 11 x64 manager host with Docker Desktop on WSL 2, SSD-backed
+storage, and a benchmark allocation of 4 vCPU and 8 GiB RAM to WSL 2/Docker.
+Record the actual CPU, host memory, storage, Docker allocation, and application
+build with every result; a result from a smaller allocation is diagnostic, not
+a passing baseline. The deterministic mock dataset contains at least 5,000
+Jira issues, 50,000 changelog/transition events, and 500 Confluence RAID rows,
+including the current and previous report windows and three closed sprints.
+Generate and persist the full deck, HTML and text email summaries, and
+`metrics.json`.
+
+Measure from API acceptance of the run through terminal run status and all
+validated artifacts being available. Include queue delay, collection and
+normalization, calculations, database writes, and artifact rendering. Exclude
+only measured time blocked on Jira/Confluence network responses or their
+`Retry-After` delays; the mock benchmark has no such wait and therefore
+subtracts zero. The end-to-end report run must complete in under five minutes.
+
+### Required Automated Suites and Release Gate
+
+The release candidate must pass strict type checking, lint, formatting, and
+automated tests for: domain/unit calculations and fixture boundaries;
+Jira/Confluence parsing and pagination; API contracts, validation, and local
+authentication/security; migrations and persistence; worker leases, retries,
+idempotency, and scheduling; artifact generation and privacy; frontend
+components, accessibility, and end-to-end workflows; and Compose startup and
+cross-service integration. Tests use synthetic fixtures and do not require live
+Jira, Confluence, or Outlook credentials.
+
+Accept a Phase 1–4 release only when all required suites pass, fixture results
+match this baseline, the authorized historical-period comparison is signed off
+with discrepancies resolved, the performance profile passes, and privacy,
+recovery, and user-acceptance evidence is recorded. No critical or high
+severity release blocker or unmarked partial-success result may remain.
+Live Outlook draft creation is explicitly outside this release: do not ship or
+expose an active draft action, Outlook bridge, or draft-creation API endpoint.
+Email artifacts may be generated for manager review, but the application must
+not send stakeholder email.
+
 ## Assumptions
 
 - Jira Cloud, including Jira Service Management, is the only issue source for

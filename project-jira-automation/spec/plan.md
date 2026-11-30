@@ -184,7 +184,9 @@ scaffolding before implementing report features.
   services; add service health/readiness checks, persistent database storage,
   internal networking, and loopback-only host port bindings.
 - Add development environment examples and sanitized fixtures. Keep secrets,
-  generated reports, and customer data out of version control.
+  generated reports, and customer data out of version control. Materialize
+  test fixtures from the canonical synthetic inputs and expected results in
+  `specification.md`; do not use production data as committed fixtures.
 - Implement minimal backend liveness/readiness checks without exposing
   environment variables or internal diagnostics.
 - Keep the Outlook bridge outside Linux containers and outside this phase's
@@ -400,14 +402,16 @@ database, worker, UI, reports, and scheduled operation.
 
 - **Automated tests:** unit/domain, Jira/Confluence parser, API contract,
   migration/persistence, artifact generation, frontend component/e2e, worker,
-  and Compose smoke tests pass.
-- **Accuracy:** Compare one explicitly authorized historical period against
-  manually checked Jira/Confluence results using a signed-off expected-results
-  sheet; record and resolve discrepancies.
-- **Performance:** Benchmark a documented fixture/data size on the target
-  laptop. Include collection, calculations, persistence, and artifact
-  generation in the under-five-minute measure; exclude only documented upstream
-  wait time.
+  and Compose smoke tests pass against the sanitized fixtures and manually
+  checked expected results in `specification.md`.
+- **Accuracy:** Verify the synthetic fixture results, then compare one
+  explicitly authorized historical period against manually checked
+  Jira/Confluence results using a signed-off expected-results sheet; record
+  and resolve discrepancies.
+- **Performance:** Benchmark the environment, dataset size, and timing boundary
+  defined in `specification.md`. Include queueing, collection, calculations,
+  persistence, and artifact generation in the under-five-minute measure;
+  exclude only measured upstream wait time.
 - **Privacy/security:** Verify loopback binding, same-origin protections, safe
   errors, secret redaction, parameterized queries, database boundaries, storage
   path controls, and absence of workload/unauthorized issue details in
@@ -426,8 +430,8 @@ database, worker, UI, reports, and scheduled operation.
 - Required automated suites pass; accuracy, performance, privacy, recovery, and
   user acceptance evidence is recorded.
 - No critical/high-severity release issue remains.
-- Known limitations are visible, and the release does not claim Outlook draft
-  delivery.
+- Known limitations are visible; no Outlook bridge, active draft-creation
+  action, or draft-creation API endpoint is included or claimed.
 
 ## 9. Deferred Follow-on — Outlook Draft Integration
 
