@@ -84,11 +84,11 @@ Use exactly this structure and order. Required sections: Overall Status, Accompl
 ```
 
 - Write a single row `| None | - | - | - | - |` under Blockers when there are no blockers.
-- Fill Overall Status from the RAG rules in `project_spec.md` §5.5:
+- Fill Overall Status from the RAG rules in `project-jira-automation/spec/project_spec.md` §5.5:
   + One row per area with supplied data: SLA compliance, Critical incidents, Sprint delivery, RAID exposure.
   + `Basis` states the value and the threshold applied, for example `SLA 94.0% (Amber: 90% to under 95%)`.
   + The `Overall` row is the worst status of the listed areas. With no supplied area data, use `-` for Status and `No data` for Basis.
-- Fill Incident Overview from incident metrics (`project_spec.md` §5.1), current and previous window:
+- Fill Incident Overview from incident metrics (`project-jira-automation/spec/project_spec.md` §5.1), current and previous window:
   + `Change` is this week minus last week, with a sign. Use `-` for missing values.
   + MTTA and MTTR are in hours, rounded to one decimal.
 - Fill the SLA Summary table from the output of `./instructions/calculate-sla.agent.md`:
@@ -96,8 +96,8 @@ Use exactly this structure and order. Required sections: Overall Status, Accompl
   + The `Overall` row uses `overall`; the `At Risk` value is the `at_risk` total and appears in the `Overall` row only.
   + State in the heading whether the data is mock or live, and the window used.
   + Add a Blockers row for an SLA breach only when it stops work. Never list ticket keys or summaries outside Blockers.
-- Fill Sprint Progress from sprint metrics (`project_spec.md` §5.4). Add a `Velocity vs last 3 sprints` row only when closed-sprint data is supplied.
-- Fill Risks and Decisions from the RAID table (`project_spec.md` §4.6): list open High items first, then Decisions required, at most 5 rows.
+- Fill Sprint Progress from sprint metrics (`project-jira-automation/spec/project_spec.md` §5.4). Add a `Velocity vs last 3 sprints` row only when closed-sprint data is supplied.
+- Fill Risks and Decisions from the RAID table (`project-jira-automation/spec/project_spec.md` §4.6): list open High items first, then Decisions required, at most 5 rows.
 - Order rows by importance: highest-impact items first.
 - Privacy: team-level figures only. No per-person data, and no ticket keys or summaries outside Blockers.
 

@@ -6,12 +6,17 @@
 # Copilot Instructions
 
 ## Repository overview
-- `project-jira-automation/`: Python weekly L3 support status report generator (Jira data fetching, metrics, deck and email output). See `project_spec.md` for the specification and `backlog.md` for the task list.
+- `project-jira-automation/`: Jira/Confluence weekly L3 support reporting project. The target application uses React/Vite, Node/Express and PostgreSQL; the existing Python package is legacy/reference during migration. See `project-jira-automation/spec/project_spec.md`, `project-jira-automation/spec/constitution.md` and `backlog.md`.
 - `calculator/`, `hello.py`, `work/`: small Python exercises and module reports.
 - `reports/`: status report template, instructions and `TODO.md`.
 - `instructions/`: agent instruction files, such as `create-status-report.agent.md` for weekly status reports.
 
-## Python conventions
+## Web application conventions
+- For `project-jira-automation/apps/` and `packages/`, follow `project-jira-automation/spec/project_spec.md` and `project-jira-automation/spec/constitution.md`.
+- The existing Python implementation is legacy/reference during migration; do not extend it for new web features.
+
+## Legacy Python conventions
+- These conventions apply only to the existing Python modules and tests.
 - Python 3 with type hints; use the standard library where practical.
 - Use the repository `.venv` (`.\.venv\Scripts\python`). Run tests from `project-jira-automation` with `..\.venv\Scripts\python -m pytest`.
 - Add tests alongside each feature in `project-jira-automation/tests/`.

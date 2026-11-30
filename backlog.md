@@ -1,6 +1,6 @@
 # Implementation Backlog: Weekly L3 Support Status Report Generator
 
-Source: [project_spec.md](./project_spec.md) (Draft v1.0). Code lives in `project-jira-automation/`.
+Source: [project_spec.md](./project-jira-automation/spec/project_spec.md) (Draft v1.1). Code lives in `project-jira-automation/`.
 
 **Task format:** `- [ ] ID — Task` followed by `P# · size · deps`.
 - Priority: **P1** = needed for the MVP, **P2** = needed for first real run, **P3** = later / deferred.
@@ -161,7 +161,7 @@ Each is blocked on confirmation from the manager; the backlog proceeds with the 
 - [ ] D-04 — Weekly runbook: Friday workflow (review, edit notes, re-run, `send`, check Outlook draft) · P2 · S · I-11 · custom skill
 - [ ] D-05 — Troubleshooting guide: auth failures, rate limits, missing fields, Outlook COM errors, time-zone mismatch · P2 · S · I-04, I-10 · custom skill
 - [ ] D-06 — Security notes: read-only token, `.env` handling, git-ignored output, privacy rules · P2 · S · C-43 · custom skill
-- [ ] D-07 — Update `project_spec.md` status and §11 with resolved decisions; link this backlog · P2 · S · Q-01–Q-11 · custom skill
+- [ ] D-07 — Update `project-jira-automation/spec/project_spec.md` status and §11 with resolved decisions; link this backlog · P2 · S · Q-01–Q-11 · custom skill
 - [ ] D-08 — Task Scheduler setup guide · P3 · S · I-22 · custom skill
 - [ ] D-09 — RAID Confluence page format guide for the page maintainer · P3 · S · C-50 · MCP (fetch a real RAID page via `mcp-atlassian`'s `confluence_get_page` to document the actual table structure)
 

@@ -1,4 +1,4 @@
-"""SLA calculation for incidents (see instructions/calculate-sla.agent.md and project_spec.md §5.2-5.3)."""
+"""SLA calculation for incidents (see instructions/calculate-sla.agent.md and spec/project_spec.md §5.2-5.3)."""
 
 from dataclasses import dataclass, field
 from datetime import datetime, time, timedelta, timezone

@@ -1,4 +1,4 @@
-"""Sprint metrics: scope, progress and pace for one sprint (project_spec.md §5.4)."""
+"""Sprint metrics: scope, progress and pace for one sprint (spec/project_spec.md §5.4)."""
 
 from dataclasses import dataclass
 from datetime import datetime

@@ -1,4 +1,4 @@
-"""Incident metrics for production defects and problems in a window (project_spec.md §5.1)."""
+"""Incident metrics for production defects and problems in a window (spec/project_spec.md §5.1)."""
 
 from datetime import datetime
 from typing import Any

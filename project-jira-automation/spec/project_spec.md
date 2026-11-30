@@ -1,11 +1,16 @@
-# Technical Specification: Weekly L3 Support Status Report Generator
+# Technical Specification: Jira/Confluence L3 Support Reporting Web Application
 
-Status: Draft v1.0 (from requirements interview, 2026-11-25)
+Status: Draft v1.1 (updated 2026-11-30 for the web application stack)
 Owner: Project Manager, L3 Support (team of 20)
+Project name: Jira/Confluence L3 Support Reporting Web Application
+Primary user: L3 Support Project Manager (team of 20)
+Report audience: Executive leadership and client representatives
 
 ## 1. Purpose and scope
 
-Generate a weekly status report for executive leadership and client representatives, using data from Jira. The report covers L3 incident statistics, SLA performance, sprint delivery progress, blockers, RAID items, dependencies, decisions and next steps. It is delivered as a PowerPoint deck plus an email summary, produced as a draft every Friday for manager review before sending.
+Provide the L3 Support Project Manager with a local web application that generates a weekly status report from Jira Cloud and a hand-maintained Confluence RAID page. The report covers L3 incident statistics, SLA performance, sprint delivery progress, blockers, RAID items, dependencies, decisions and next steps. It is delivered as a PowerPoint deck plus an email summary, produced as a draft every Friday for manager review before creating an Outlook draft.
+
+The manager is the primary application user and retains control of all external delivery. Executives and client representatives are report recipients, not application users.
 
 ### Goals
 - Replace manual weekly report preparation with a repeatable, data-driven process.
@@ -18,7 +23,7 @@ Generate a weekly status report for executive leadership and client representati
 - Per-person figures in the stakeholder report.
 - Fully automatic sending.
 - Running anywhere other than the manager's Windows laptop.
-- A live dashboard (see `SPRINT_DASHBOARD_GUIDE.md` for that).
+- A live dashboard (see [SPRINT_DASHBOARD_GUIDE.md](../../SPRINT_DASHBOARD_GUIDE.md) for that).
 
 ## 2. Requirements summary (interview decisions)
 
@@ -37,18 +42,20 @@ Generate a weekly status report for executive leadership and client representati
 | Detail level | Aggregates, plus ticket keys and summaries only for SLA breaches and blockers |
 | Per-person data | Team level only in the report; separate private per-person view for the manager |
 | Trend | 2 weeks (current week vs previous week) |
-| Commentary | Auto-generated from data, plus an optional notes file edited before sending |
-| Schedule and review | Draft generated Friday 18:00 IST; manager reviews; send via one command |
+| Commentary | Auto-generated from data; manager may edit it in the web application before creating a draft |
+| Schedule and review | Draft generated Friday 18:00 IST; manager reviews it in the web application before creating an Outlook draft |
 | Hosting | Manager's Windows laptop, Windows Task Scheduler |
 | Email delivery | Outlook draft created through desktop Outlook |
-| Language | Python |
+| Target web stack | React 18.3.1, Vite 8.4.0, TypeScript 7.0.2, Node.js 26.13.1, npm 11.20.0, Express 5.3.0, PostgreSQL 15.20 |
+| Containers | Docker Compose; PostgreSQL uses the `postgres:15.20` image |
+| Existing implementation | The Python package is legacy/reference during migration; new web features use the target web stack |
 
 ## 3. Users and workflow
 
-1. Friday 18:00 IST: Task Scheduler runs `generate`, producing a draft deck, email body and metrics file in a dated output folder.
-2. Manager reviews the deck and email, adds commentary in the notes file if needed, and re-runs `generate` to refresh.
-3. Manager runs `send`; the tool creates an Outlook draft with the email body and the deck attached.
-4. Manager checks the draft in Outlook and presses Send.
+1. Friday 18:00 IST: Windows Task Scheduler invokes the Node.js worker, which generates a draft deck, email body and metrics for a dated report run.
+2. The manager reviews the report in the React web application, adds or edits commentary, and re-runs generation if needed.
+3. The manager chooses **Create Outlook draft**; the backend asks the Windows-hosted Outlook bridge to create a draft with the email body and deck attached.
+4. The manager checks the draft in Outlook and presses Send. The application never sends stakeholder email automatically.
 
 ## 4. Data model and Jira mapping
 
@@ -163,7 +170,7 @@ Overall status is the worst of the areas. Thresholds to be confirmed.
 HTML body with overall status, KPI row, key messages, SLA table, top risks, decisions needed and next steps; the deck is attached. A plain-text alternative is included.
 
 ### 6.3 Commentary
-Key messages and next steps are generated from the data (for example, "17 incidents fixed of 21 reported; backlog down 3 to 9"). An optional notes file (`config/manual_notes.yaml`) adds manual highlights and next steps, merged in before output.
+Key messages and next steps are generated from the data (for example, "17 incidents fixed of 21 reported; backlog down 3 to 9"). The manager may add or edit highlights and next steps in the web application before creating the Outlook draft. Commentary is saved with its report run and merged into the generated outputs.
 
 ### 6.4 Privacy rules
 - Aggregates everywhere; keys and summaries only for SLA breaches and blockers.
@@ -173,40 +180,94 @@ Key messages and next steps are generated from the data (for example, "17 incide
 ## 7. Architecture
 
 ### 7.1 Components
+- React 18 frontend, built with Vite: review report runs, edit commentary, inspect aggregate metrics and initiate draft creation.
+- Express API: validates requests, exposes versioned JSON endpoints and coordinates application services; it is the only web tier permitted to access Jira, Confluence or PostgreSQL.
+- PostgreSQL 15: persists application configuration, report-run metadata, review state and other explicitly approved application data. Raw Jira issue data is not retained beyond the documented need.
 - Jira client: search with `POST /rest/api/3/search/jql` (token pagination, `expand=changelog`); Agile endpoints for the board, sprints and sprint issues.
 - Confluence client: read the RAID page body and parse its table.
 - Collector: fetches and normalises data into internal models (incident, sprint issue, RAID item).
 - Metrics engine: window calculation in IST, business-hours maths, SLA, aging, trend, sprint metrics and RAG.
-- Narrative builder: generates key messages and next steps, merges the notes file.
-- Deck builder: python-pptx.
-- Email builder: HTML and text.
-- Outlook sender: creates a draft with the deck attached via COM.
-- CLI: `generate`, `send`, `workload` (private), with `--mock` and `--as-of` options.
+- Narrative builder: generates key messages and next steps, merging manager-approved commentary saved for that report run.
+- Deck builder: generates the PowerPoint deck using a Node-compatible library selected during implementation.
+- Email builder: generates HTML and plain-text summaries.
+- Worker: provides `generate` and private `workload` commands with `--mock` and `--as-of` options; Task Scheduler invokes it.
+- Outlook bridge: a Windows-hosted Node.js process creates an Outlook desktop draft through COM. It is not run in the Linux containers used by Docker Desktop.
+- Shared package: contains API contracts and validation types shared by the frontend and backend.
 
 ### 7.2 Suggested layout
 ```
 project-jira-automation/
-  config/report_config.yaml      projects, field names, SLA targets, RAG thresholds
-  config/manual_notes.yaml       optional weekly notes
-  scripts/generate_report.py     CLI entry point
-  status_report/                 package (clients, metrics, deck, email, outlook)
-  tests/
+  apps/
+    frontend/
+      src/
+        api/
+        components/
+        features/{report,incidents,sla,sprint,raid,workload}/
+    backend/
+      src/
+        integrations/{jira,confluence}/
+        metrics/
+        reports/{powerpoint,email}/
+        routes/
+        storage/
+      migrations/                versioned PostgreSQL schema migrations
+    worker/src/                  scheduled and on-demand report jobs
+    outlook-bridge/src/          Windows-hosted Outlook COM adapter
+  packages/shared/src/           shared request/response types and schemas
+  config/
+    report-config.yaml           field names, mappings, SLA/RAG targets
+    manual-notes.example.yaml    example only; real notes are not committed
   data/output/<date>/            deck, email, metrics.json (git-ignored)
-  .env                           secrets (git-ignored)
+  spec/
+    constitution.md              project engineering principles
+    project_spec.md              requirements and architecture
+  tests/web/{integration,e2e}/   web application tests
+  docker-compose.yml             frontend, backend, worker and PostgreSQL services
+  .env                           local secrets (git-ignored)
 ```
 
 ### 7.3 Technology
-Python; requests; python-pptx; PyYAML; python-dotenv; tzdata; pywin32 (Outlook COM); pytest.
+
+| Component | Version / baseline |
+|---|---|
+| React and React DOM | 18.3.1 |
+| Vite | 8.4.0 |
+| `@vitejs/plugin-react` | 6.3.0 |
+| TypeScript | 7.0.2; strict type checking enabled |
+| Node.js | 26.13.1 |
+| npm | 11.20.0; commit the lockfile and use `npm ci` for reproducible installs |
+| Express | 5.3.0 |
+| PostgreSQL | 15.20, run from the `postgres:15.20` Docker image |
+| Container runtime/orchestration baseline | Docker Desktop 4.100.1, Engine 29.9.3, Docker Compose 5.7.1 |
+| Outlook integration | Windows desktop Outlook via a separate host-side COM bridge |
+
+Pin application dependencies in package manifests and lockfiles. Patch and security
+updates must be reviewed and tested before adoption; do not silently change major
+versions.
 
 ### 7.4 Configuration and secrets
-- `.env`: `JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN` (the same Atlassian token covers Confluence); email recipients.
-- YAML config: project key, board ID, issue type groups, production Bug marker, priority and status maps, SLA targets and business hours, Confluence page ID, RAG thresholds, output paths.
-- Secrets are never committed or logged.
+- `.env`: `JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN` (the same Atlassian token covers Confluence), PostgreSQL connection settings, and Outlook bridge authentication settings. This file is local and git-ignored.
+- YAML config: project key, board ID, issue type groups, production Bug marker, priority and status maps, SLA targets and business hours, Confluence page ID, RAG thresholds, and output paths.
+- `config/manual-notes.example.yaml` contains examples only; reviewed commentary and run state are stored in PostgreSQL with the associated report run.
+- PostgreSQL credentials are available only to backend/worker services; never expose them or Atlassian credentials to the browser.
+- Secrets are never committed, returned by an API, or logged.
+
+### 7.5 Coding standards and file organization
+- Use TypeScript for frontend, backend, worker, Outlook bridge and shared application code; enable strict type checking and avoid `any` unless an exception is documented.
+- Use PascalCase for React component files and component/type/class names (`ReportSummary.tsx`, `ReportSummary`). Use camelCase for functions, variables and methods; custom React hooks use the `use` prefix.
+- Use kebab-case for non-component module filenames and feature directories. Tests use `*.test.ts` or `*.test.tsx` and sit beside the module or in the matching `tests/web/` area.
+- Organize frontend code by feature under `apps/frontend/src/features/`; place reusable UI in `components/` and HTTP client code in `api/`.
+- Keep Express routing and HTTP concerns in `apps/backend/src/routes/`; Jira and Confluence access belongs in `integrations/`; calculations belong in `metrics/`; report rendering belongs in `reports/`; database access and repositories belong in `storage/`; versioned SQL migrations belong in `apps/backend/migrations/`.
+- Keep the worker as an orchestration/entry-point layer. Reuse backend application services instead of duplicating metrics or integration logic.
+- Share only transport contracts, validation schemas and genuinely common types through `packages/shared/`; do not import backend implementation into the frontend.
+- Format consistently, lint changed files, validate API inputs at boundaries, and propagate errors with actionable context. Do not silently swallow exceptions or log credentials or sensitive Jira content.
 
 ## 8. Scheduling and delivery
-- Windows Task Scheduler task runs weekly on Friday 18:00 (machine time zone must be IST or the trigger adjusted), with "run as soon as possible after a missed start" enabled.
+- Docker Compose runs the React frontend, Express API, worker and PostgreSQL 15.20. PostgreSQL uses a persistent volume, health checks, and versioned migrations.
+- Windows Task Scheduler invokes the worker weekly on Friday 18:00 IST (machine time zone must be IST or the trigger adjusted), with "run as soon as possible after a missed start" enabled.
 - The laptop must be on or allowed to wake; otherwise the run catches up when it is next available.
-- `send` creates the Outlook draft and does not send; the manager presses Send.
+- The manager reviews the generated report in the web application. **Create Outlook draft** creates a desktop Outlook draft only; the manager presses Send.
+- The Outlook bridge runs on the Windows host, not in the Linux containers. It must authenticate requests and be restricted to the local application.
 - Draft folders are dated, so re-runs never overwrite a previous week.
 
 ## 9. Non-functional requirements
@@ -225,9 +286,11 @@ Python; requests; python-pptx; PyYAML; python-dotenv; tzdata; pywin32 (Outlook C
 - Deck smoke test (slide count, no empty tables) and manual visual check in PowerPoint.
 
 ### Acceptance criteria
+- Docker Compose starts the frontend, backend, worker and PostgreSQL services with health checks and persistent database storage.
+- The React frontend can review generated reports and manager-only workload data through validated Express API endpoints.
 - For one real week, incident counts, SLA results and sprint figures match manual Jira checks.
-- The draft is produced on Friday 18:00 IST without manual intervention.
-- `send` creates an Outlook draft with correct body and attachment.
+- The worker produces the scheduled draft on Friday 18:00 IST without manual intervention when the laptop and required services are available.
+- The manager can create an Outlook draft with the correct body and deck attachment; the application never sends it automatically.
 - Internal-only data and per-person figures never appear in the deck or email.
 
 ## 11. Open questions and assumptions to confirm
@@ -248,9 +311,9 @@ Python; requests; python-pptx; PyYAML; python-dotenv; tzdata; pywin32 (Outlook C
 
 | Phase | Outcome |
 |---|---|
-| 1. Foundations | Config, Jira client, models, mock data |
+| 1. Foundations | Docker Compose, PostgreSQL schema/migrations, React and Express foundations, configuration, Jira client, shared models and mock data |
 | 2. Metrics | Incident, SLA, aging, sprint, RAG; unit tests |
-| 3. Report | Deck, email, notes file |
+| 3. Report | PowerPoint and email generation, React review UI, manager-edited commentary |
 | 4. RAID | Confluence reader and RAID slides |
-| 5. Delivery | CLI, Outlook draft, Task Scheduler setup |
+| 5. Delivery | Node.js worker, Windows Outlook bridge, Task Scheduler setup |
 | 6. Validation | One live week checked against Jira; fix gaps; first real run |

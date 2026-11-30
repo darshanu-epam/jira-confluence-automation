@@ -4,7 +4,7 @@ description: Calculate response and resolution SLA, compliance, at-risk incident
 
 # Calculate SLA
 
-Calculate SLA results for incidents for one reporting window. Source: `project_spec.md` §5.2–5.3. Backlog tasks: `C-11`, `C-16`, `C-17`, `C-18`, tests `T-03`, `T-04` in `backlog.md`. Implementation: `project-jira-automation/status_report/sla.py`.
+Calculate SLA results for incidents for one reporting window. Source: `project-jira-automation/spec/project_spec.md` §5.2–5.3. Backlog tasks: `C-11`, `C-16`, `C-17`, `C-18`, tests `T-03`, `T-04` in `backlog.md`. Implementation: `project-jira-automation/status_report/sla.py`.
 
 ## Input Format
 
