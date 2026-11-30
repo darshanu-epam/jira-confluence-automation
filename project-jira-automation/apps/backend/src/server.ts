@@ -1,25 +1,20 @@
-import express from 'express';
+import { createApp } from './app.js';
 import { checkDatabaseReady, createPool, readDatabaseConfig } from './storage/database.js';
 
-const app = express();
 const port = Number(process.env.PORT ?? '3000');
 const pool = createPool(readDatabaseConfig());
+const allowedOrigins = [
+  process.env.PUBLIC_ORIGIN ?? `http://127.0.0.1:${String(port)}`,
+  'http://127.0.0.1:5173',
+];
 
-app.disable('x-powered-by');
-app.get('/healthz', (_request, response) => {
-  response.status(200).json({ status: 'ok' });
-});
-
-app.get('/readyz', async (_request, response) => {
-  const databaseReady = await checkDatabaseReady(pool);
-  response.status(databaseReady ? 200 : 503).json({
-    status: databaseReady ? 'ready' : 'not_ready',
-    checks: { database: databaseReady ? 'ok' : 'unavailable' },
-  });
+const app = createApp({
+  allowedOrigins,
+  readiness: () => checkDatabaseReady(pool),
 });
 
 const server = app.listen(port, '0.0.0.0', () => {
-  console.info(`Backend listening on port ${port}`);
+  console.info(`Backend listening on port ${String(port)}`);
 });
 
 const shutdown = (): void => {

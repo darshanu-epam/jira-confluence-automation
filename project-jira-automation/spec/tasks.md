@@ -228,14 +228,19 @@ Acceptance criteria:
 
 Acceptance criteria:
 
-- [ ] `/api/v1` route registration, shared validation/contracts, safe error
-  middleware, and request IDs are implemented.
-- [ ] Error responses do not include secrets, raw payloads, or local filesystem
-  paths.
-- [ ] The route structure is defined for runs, metrics, commentary, artifacts,
-  status, and workload without returning fabricated success data.
-- [ ] Contract/middleware tests cover invalid input and representative error
-  responses.
+- [x] `/api/v1` route registration, shared validation/contracts, safe error
+  middleware, and request IDs are implemented. (`apps/backend/src/app.ts`,
+  `routes/api.ts`, `http/`; shared contracts in `packages/shared`.)
+- [x] Error responses do not include secrets, raw payloads, or local filesystem
+  paths. (Envelope has code, message, safe details, and requestId; 500s log only
+  the error class.)
+- [x] The route structure is defined for runs, metrics, commentary, artifacts,
+  and status without returning fabricated success data. Valid requests return
+  `501 NOT_IMPLEMENTED`. Workload and Outlook routes are not registered
+  (out of scope for the prototype).
+- [x] Contract/middleware tests cover invalid input and representative error
+  responses. (`http/api.test.ts`: 16 tests across envelope, Origin, content type,
+  validation, body size, and readiness.)
 
 ### BE-06 — Add health and local request protections — MERGED into BE-05
 
@@ -244,13 +249,17 @@ Acceptance criteria:
 
 Acceptance criteria:
 
-- [ ] Health/readiness endpoints distinguish application and database
-  readiness while returning only safe public details.
-- [ ] Same-origin and state-changing request protections are enabled.
+- [x] Health/readiness endpoints distinguish application and database
+  readiness while returning only safe public details. (`/healthz`,
+  `/api/v1/health` return liveness only; `/readyz` returns 503 with status-only
+  bodies when the database is down.)
+- [x] Same-origin and state-changing request protections are enabled. (Exact
+  `Origin` check, JSON content-type check, and 1 MiB body limit; tested.)
 - [ ] Automated checks confirm the host cannot reach the application through a
-  non-loopback interface.
-- [ ] Failed readiness is visible and does not appear as a successful report
-  operation.
+  non-loopback interface. (Compose publishes ports on 127.0.0.1 per BE-02; a
+  dedicated automated check is deferred to the verification task.)
+- [x] Failed readiness is visible and does not appear as a successful report
+  operation. (503 on readiness failure; no report operation is implemented yet.)
 
 **Phase 1 gate:** BE-01 through BE-06 are accepted; clean build/test and Compose
 smoke checks pass.

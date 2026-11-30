@@ -1,4 +1,4 @@
-FROM node:26.13.1-alpine AS build
+﻿FROM node:26.13.1-alpine AS build
 
 WORKDIR /workspace
 RUN npm install --global npm@11.20.0
@@ -34,4 +34,4 @@ COPY --from=build /workspace/packages/shared/dist ./packages/shared/dist
 
 USER node
 EXPOSE 3000
-CMD ["node", "apps/backend/dist/index.js"]
+CMD ["node", "apps/backend/dist/server.js"]

@@ -24,5 +24,8 @@
     "format": "biome format --write src package.json tsconfig.json",
     "format:check": "biome ci --linter-enabled=false --assist-enabled=false src package.json tsconfig.json",
     "test:unit": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
   }
 }
