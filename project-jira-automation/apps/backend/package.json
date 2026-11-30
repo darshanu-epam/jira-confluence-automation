@@ -1,0 +1,27 @@
+{
+  "name": "@jira-confluence-automation/backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "26.13.1"
+  },
+  "main": "./dist/index.js",
+  "scripts": {
+    "build": "tsc --project tsconfig.json",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit --project tsconfig.json",
+    "lint": "biome lint src",
+    "format": "biome format --write src package.json tsconfig.json",
+    "format:check": "biome ci --linter-enabled=false --assist-enabled=false src package.json tsconfig.json",
+    "test:unit": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@jira-confluence-automation/shared": "0.1.0",
+    "express": "5.3.0"
+  },
+  "devDependencies": {
+    "@types/express": "5.0.6",
+    "@types/node": "26.6.11"
+  }
+}

@@ -1,6 +1,6 @@
 # Implementation Tasks
 
-**Status:** In progress; 5 of 45 tasks accepted after verification
+**Status:** In progress; 6 of 45 tasks accepted after verification
 **Baseline:** [plan.md](./plan.md) and [specification.md](./specification.md)
 **Convention:** A task is complete only when its acceptance criteria pass and
 its specification traceability is recorded. Do not start a later feature slice
@@ -118,12 +118,12 @@ Acceptance criteria:
 
 Acceptance criteria:
 
-- [ ] Backend, worker, and shared-package manifests use the mandated versions
+- [x] Backend, worker, and shared-package manifests use the mandated versions
   and commit lockfiles.
-- [ ] TypeScript strict checking is enabled for these packages.
-- [ ] Build, lint, formatting, and focused unit-test commands run successfully
+- [x] TypeScript strict checking is enabled for these packages.
+- [x] Build, lint, formatting, and focused unit-test commands run successfully
   from a clean dependency install.
-- [ ] No feature-specific Jira/Confluence calculations are added in this task.
+- [x] No feature-specific Jira/Confluence calculations are added in this task.
 
 ### BE-02 — Create local Docker Compose foundation
 

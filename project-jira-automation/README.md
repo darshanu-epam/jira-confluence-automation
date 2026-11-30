@@ -7,7 +7,13 @@ The target web application and reporting requirements are documented in
 The target application uses React/Vite, Node/Express and PostgreSQL. The existing
 Python package is retained as legacy/reference during migration.
 
-- `apps/` - Frontend, backend, worker and Windows-hosted Outlook bridge
+- The backend, worker, and shared contracts use the npm workspaces configured
+  at the repository root.
+- Use Node.js `26.13.1` and npm `11.20.0`; run `npm ci` for a clean install.
+- Run `npm run typecheck`, `npm run build`, `npm run lint`,
+  `npm run format:check`, and `npm run test:unit` from this directory.
+
+- `apps/` - Frontend, backend and worker; the Outlook bridge is deferred
 - `packages/shared/` - Shared application contracts
 - `config/` - Non-secret report configuration
 - `data/` - Mock data and generated output

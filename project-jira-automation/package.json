@@ -1,0 +1,29 @@
+{
+  "name": "jira-confluence-automation",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "npm@11.20.0",
+  "engines": {
+    "node": "26.13.1",
+    "npm": "11.20.0"
+  },
+  "workspaces": [
+    "apps/backend",
+    "apps/worker",
+    "packages/shared"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "format": "biome format --write package.json biome.json tsconfig.base.json && npm run format --workspaces --if-present",
+    "format:check": "biome ci --linter-enabled=false --assist-enabled=false package.json biome.json tsconfig.base.json && npm run format:check --workspaces --if-present",
+    "test:unit": "npm run test:unit --workspaces --if-present",
+    "test": "npm run test:unit --workspaces --if-present"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}
