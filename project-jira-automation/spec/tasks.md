@@ -13,20 +13,21 @@ prototype of **18 tasks** (from 38). Tasks marked **OUT OF SCOPE (prototype)** a
 not started. Tasks marked **MERGED** are not separate work; their in-scope criteria
 are carried by the named task.
 
-Prototype task order (12 open tasks; 12 table rows):
+Open prototype tasks (exactly 12). Headings marked "absorbs" carry the criteria of
+the merged tasks named in the heading; merged headings are kept for reference only:
 
 | # | Task | Content |
 |---|---|---|
 | 1 | FE-01 | React/Vite tooling, shell, routing, typed API client (absorbs FE-02, FE-03) |
-| 2 | BE-03/BE-04 | Migrations, database access, and foundational persistence schema |
-| 3 | BE-05/BE-06 | API contracts, middleware, health/readiness, and local request protections |
+| 2 | BE-03 | Migrations, database access, and persistence schema (absorbs BE-04) |
+| 3 | BE-05 | API contracts, middleware, health/readiness, and request protections (absorbs BE-06) |
 | 4 | F1-01 | Database-backed configuration |
 | 5 | F1-02 | Run lifecycle and history API |
-| 6 | F1-03/F5-05 | Run, generation, review, and commentary UI with review/approval API |
+| 6 | F1-03 | Run, generation, review, and commentary UI (absorbs F5-05) |
 | 7 | F2-01 | Jira client and normalization |
-| 8 | F2-02/F2-03/F2-04 | Incident metrics, SLA, Problem/Service Request counts, and metrics API (absorbs F2-05) |
+| 8 | F2-02 | Incident, SLA, Problem/Service Request metrics, and metrics API (absorbs F2-03, F2-04, F2-05) |
 | 9 | F3-01 | Sprint metrics |
-| 10 | F5-01/F5-02 | Report model and PowerPoint deck with metrics JSON and artifact storage (absorbs F5-04) |
+| 10 | F5-01 | Report model, PowerPoint deck, metrics JSON, and artifact storage (absorbs F5-02, F5-04) |
 | 11 | F7-01 | Durable worker job processing |
 | 12 | TEST-01 | Clean-environment integration flow |
 
@@ -180,7 +181,7 @@ Acceptance criteria:
 - [x] Host-published application ports bind to loopback only.
 - [x] A clean Compose startup and shutdown smoke test passes.
 
-### BE-03 — Establish migration and database access infrastructure
+### BE-03 — Establish migrations, database access, and persistence schema (absorbs BE-04)
 
 **Depends on:** BE-01, BE-02
 **Trace:** FR-023; SC-011
@@ -196,7 +197,7 @@ Acceptance criteria:
 - [ ] Applied migrations are not edited in place; forward changes use new
   migrations.
 
-### BE-04 — Add foundational persistence schema
+### BE-04 — Add foundational persistence schema — MERGED into BE-03
 
 **Depends on:** BE-03, PRE-02, PRE-04
 **Trace:** FR-012, FR-023; SC-011
@@ -213,7 +214,7 @@ Acceptance criteria:
 - [ ] Migration tests cover constraints, relationships, and restart/reapply
   safety.
 
-### BE-05 — Build shared API contracts and middleware skeleton
+### BE-05 — Build shared API contracts, middleware, and health/request protections (absorbs BE-06)
 
 **Depends on:** BE-01
 **Trace:** FR-022; SC-010
@@ -229,7 +230,7 @@ Acceptance criteria:
 - [ ] Contract/middleware tests cover invalid input and representative error
   responses.
 
-### BE-06 — Add health and local request protections
+### BE-06 — Add health and local request protections — MERGED into BE-05
 
 **Depends on:** BE-02, BE-05
 **Trace:** FR-019, FR-022; SC-009, SC-010
@@ -340,7 +341,7 @@ Acceptance criteria:
 - [ ] Tests verify unknown run IDs, duplicate requests, invalid transitions,
   and preservation of prior runs.
 
-### F1-03 — Connect run history and generation UI
+### F1-03 — Connect run history, generation, review, and commentary UI (absorbs F5-05)
 
 **Depends on:** F1-02, FE-03
 **Trace:** FR-001, FR-021; SC-009
@@ -374,7 +375,7 @@ Acceptance criteria:
 - [ ] Sanitized fixtures cover pagination, rate limits, missing fields, and
   incomplete changelogs without live credentials.
 
-### F2-02 — Implement incident metrics and reporting windows
+### F2-02 — Implement incident, SLA, Problem/Service Request metrics, and metrics API (absorbs F2-03, F2-04, F2-05)
 
 **Depends on:** F2-01
 **Trace:** FR-004, FR-007, FR-018, FR-020; SC-001, SC-005, SC-008
@@ -392,7 +393,7 @@ Acceptance criteria:
   results.
 - [ ] Boundary and golden-fixture unit tests pass.
 
-### F2-03 — Implement SLA calculations
+### F2-03 — Implement SLA calculations — MERGED into F2-02
 
 **Depends on:** F2-02, PRE-03
 **Trace:** FR-005, FR-018, FR-020; SC-001, SC-005, SC-008
@@ -410,7 +411,7 @@ Acceptance criteria:
 - [ ] Unit tests cover exact target boundaries, pauses, reopened cases,
   priority changes, and open-overdue cases.
 
-### F2-04 — Implement Problem and Service Request counts
+### F2-04 — Implement Problem and Service Request counts — MERGED into F2-02
 
 **Depends on:** F2-01
 **Trace:** FR-024; SC-012
@@ -482,7 +483,7 @@ Acceptance criteria:
 - [ ] Tests cover 0, 1, 2, and 3+ RAID exposures, all numeric boundaries, and
   missing source data.
 
-### F5-01 — Build versioned report model and narrative
+### F5-01 — Build versioned report model, narrative, and PowerPoint deck with artifact storage (absorbs F5-02, F5-04)
 
 **Depends on:** F4-02, F2-04
 **Trace:** FR-010, FR-011, FR-015, FR-018, FR-024; SC-003, SC-005, SC-007
@@ -498,7 +499,7 @@ Acceptance criteria:
   per-person workload is excluded.
 - [ ] Model schema is versioned and fixture-tested.
 
-### F5-02 — Generate PowerPoint deck (absorbs metrics JSON and artifact storage from F5-04)
+### F5-02 — Generate PowerPoint deck — MERGED into F5-01 (absorbs metrics JSON and artifact storage from F5-04)
 
 **Depends on:** F5-01
 **Trace:** FR-010, FR-015, FR-024; SC-003, SC-007, SC-012
@@ -542,7 +543,7 @@ Acceptance criteria:
   artifact policy is applied.
 - [ ] Storage/API tests reject arbitrary paths and verify checksums.
 
-### F5-05 — Implement commentary history and review/approval API
+### F5-05 — Implement commentary history and review/approval API — MERGED into F1-03
 
 **Depends on:** F5-01, F5-04
 **Trace:** FR-011, FR-012, FR-017, FR-022; SC-010, SC-011
