@@ -1,6 +1,6 @@
 # Implementation Tasks
 
-**Status:** In progress; 8 of 45 tasks accepted; prototype has 11 remaining open tasks
+**Status:** In progress; 9 of 45 tasks accepted; prototype has 10 remaining open tasks
 **Baseline:** [plan.md](./plan.md) and [specification.md](./specification.md)
 **Convention:** A task is complete only when its acceptance criteria pass and
 its specification traceability is recorded. Do not start a later feature slice
