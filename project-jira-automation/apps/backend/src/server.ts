@@ -1,4 +1,5 @@
 import { createApp } from './app.js';
+import { createRunService } from './runs/run-service.js';
 import { checkDatabaseReady, createPool, readDatabaseConfig } from './storage/database.js';
 
 const port = Number(process.env.PORT ?? '3000');
@@ -11,6 +12,7 @@ const allowedOrigins = [
 const app = createApp({
   allowedOrigins,
   readiness: () => checkDatabaseReady(pool),
+  runs: createRunService(pool),
 });
 
 const server = app.listen(port, '0.0.0.0', () => {

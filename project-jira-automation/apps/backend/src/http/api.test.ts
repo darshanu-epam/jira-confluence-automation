@@ -3,9 +3,21 @@ import { describe, expect, it } from 'vitest';
 import { createApp } from '../app.js';
 
 const origin = 'http://127.0.0.1:3000';
+// The stub service is never reached by these tests: validation rejects requests first.
+const unusedRunService = {
+  create: async () => {
+    throw new Error('run service should not be called in validation tests');
+  },
+  list: async () => ({ items: [], nextCursor: null }),
+  get: async () => {
+    throw new Error('run service should not be called in validation tests');
+  },
+};
+
 const app = createApp({
   allowedOrigins: [origin],
   readiness: async () => true,
+  runs: unusedRunService,
 });
 const unavailableApp = createApp({
   allowedOrigins: [origin],
@@ -43,6 +55,7 @@ describe('API envelope and request protections', () => {
     const response = await request(app)
       .post('/api/v1/report-runs')
       .set('Origin', origin)
+      .set('Idempotency-Key', 'key-validation-0001')
       .send({ sourceMode: 'live', jql: 'project = X' });
     expect(response.status).toBe(400);
     expect(response.body.error.code).toBe('VALIDATION_ERROR');
@@ -64,8 +77,11 @@ describe('API envelope and request protections', () => {
     expect(response.body.error.code).toBe('REQUEST_TOO_LARGE');
   });
 
-  it('returns NOT_IMPLEMENTED for valid requests without fabricating data', async () => {
-    const response = await request(app).get('/api/v1/report-runs');
+  it('returns NOT_IMPLEMENTED for valid requests to routes that are not built yet', async () => {
+    const response = await request(app)
+      .post('/api/v1/report-runs/00000000-0000-4000-8000-000000000000/regenerate')
+      .set('Origin', origin)
+      .send({ sourceMode: 'mock' });
     expect(response.status).toBe(501);
     expect(response.body.error.code).toBe('NOT_IMPLEMENTED');
   });

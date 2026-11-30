@@ -33,6 +33,48 @@ export const sendError = (
   response.status(status).json(body);
 };
 
+// Maps domain errors to the documented HTTP codes. Messages are fixed strings, not raw input.
+const mapDomainError = (
+  error: unknown,
+): { status: number; code: ErrorCode; message: string; details: ErrorDetail[] } | null => {
+  const name = error instanceof Error ? error.name : '';
+  const message = error instanceof Error ? error.message : '';
+  switch (name) {
+    case 'RunNotFoundError':
+      return {
+        status: 404,
+        code: ERROR_CODES.notFound,
+        message: 'Report run not found',
+        details: [],
+      };
+    case 'IdempotencyConflictError':
+      return { status: 409, code: ERROR_CODES.conflict, message, details: [] };
+    case 'InvalidAsOfError':
+      return {
+        status: 400,
+        code: ERROR_CODES.validation,
+        message,
+        details: [{ location: 'body', path: 'asOf', code: 'invalid' }],
+      };
+    case 'InvalidCursorError':
+      return {
+        status: 400,
+        code: ERROR_CODES.validation,
+        message: 'Pagination cursor is invalid',
+        details: [{ location: 'query', path: 'cursor', code: 'invalid' }],
+      };
+    case 'InvalidRunTransitionError':
+      return {
+        status: 409,
+        code: ERROR_CODES.conflict,
+        message: 'The requested run state change is not allowed',
+        details: [],
+      };
+    default:
+      return null;
+  }
+};
+
 export const errorHandler = (
   error: unknown,
   _request: Request,
@@ -41,6 +83,18 @@ export const errorHandler = (
 ): void => {
   if (error instanceof ApiError) {
     sendError(response, error.status, error.code, error.message, error.details);
+    return;
+  }
+
+  const domainError = mapDomainError(error);
+  if (domainError) {
+    sendError(
+      response,
+      domainError.status,
+      domainError.code,
+      domainError.message,
+      domainError.details,
+    );
     return;
   }
 

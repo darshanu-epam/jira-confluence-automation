@@ -1,11 +1,12 @@
 import express, { type Express } from 'express';
-import { apiRouter } from './routes/api.js';
+import { createApiRouter, type RunService } from './routes/api.js';
 import { errorHandler } from './http/errors.js';
 import { exactOrigin, requestId, requireJsonContentType } from './http/middleware.js';
 
 export interface AppOptions {
   allowedOrigins: readonly string[];
   readiness: () => Promise<boolean>;
+  runs?: RunService;
 }
 
 export const createApp = (options: AppOptions): Express => {
@@ -28,7 +29,7 @@ export const createApp = (options: AppOptions): Express => {
     });
   });
 
-  app.use('/api/v1', apiRouter);
+  app.use('/api/v1', createApiRouter(options.runs));
 
   app.use((_request, response) => {
     response.status(404).json({

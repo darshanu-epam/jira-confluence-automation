@@ -1,6 +1,6 @@
 # Implementation Tasks
 
-**Status:** In progress; 10 of 45 tasks accepted; prototype has 9 remaining open tasks
+**Status:** In progress; 10 of 45 tasks accepted; F1-01 and F1-02 partially complete; prototype has 9 open tasks
 **Baseline:** [plan.md](./plan.md) and [specification.md](./specification.md)
 **Convention:** A task is complete only when its acceptance criteria pass and
 its specification traceability is recorded. Do not start a later feature slice
@@ -361,14 +361,23 @@ Acceptance criteria:
 
 Acceptance criteria:
 
-- [ ] Runs support `queued`, `running`, `succeeded`, `incomplete`, and `failed`
-  with validated state transitions.
-- [ ] Run creation is asynchronous and idempotent for a repeated request key.
-- [ ] Run history is stably ordered and uses bounded, validated pagination.
+- [x] Runs support `queued`, `running`, `succeeded`, `incomplete`, and `failed`
+  with validated state transitions. (`runs/lifecycle.ts`; invalid transitions
+  throw. Only the worker (F7-01) moves runs past `queued`.)
+- [x] Run creation is asynchronous and idempotent for a repeated request key.
+  (`POST /report-runs` returns 202 with `Retry-After: 2`. A repeated key with the
+  same request returns the same run with 200; a different request returns 409.)
+- [x] Run history is stably ordered and uses bounded, validated pagination.
+  (Newest first by `(requested_at, id)`; `limit` 1-100; opaque cursors; tampered
+  cursors return 400.)
 - [ ] Each run records reporting period, source/trigger, safe errors/warnings,
-  configuration revision, and regeneration lineage.
-- [ ] Tests verify unknown run IDs, duplicate requests, invalid transitions,
-  and preservation of prior runs.
+  configuration revision, and regeneration lineage. PARTIAL: period, source,
+  trigger, safe failure code, warning count, and `parentRunId` are recorded. The
+  configuration revision is not yet linked to the run; that is the per-run snapshot
+  still open under F1-01. Regeneration HTTP endpoint stays 501 until a later task.
+- [x] Tests verify unknown run IDs, duplicate requests, invalid transitions,
+  and preservation of prior runs. (45 backend tests pass against PostgreSQL
+  15.20, including 9 repository and 6 route tests for these cases.)
 
 ### F1-03 — Connect run history, generation, review, and commentary UI (absorbs F5-05)
 

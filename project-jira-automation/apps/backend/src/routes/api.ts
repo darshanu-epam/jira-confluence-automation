@@ -1,4 +1,4 @@
-import { Router } from 'express';
+﻿import { Router } from 'express';
 import type { Request, Response } from 'express';
 import {
   ERROR_CODES,
@@ -48,87 +48,165 @@ const parseParam = (schema: ZodType<string>, value: string, name: string): strin
   return result.data;
 };
 
-export const apiRouter = Router();
+export interface RunService {
+  create(input: {
+    sourceMode: 'live' | 'mock';
+    asOf: string | undefined;
+    idempotencyKey: string;
+    principal: string;
+    parentRunId?: string;
+  }): Promise<{ run: RunView; replayed: boolean }>;
+  list(
+    limit: number,
+    cursor: string | undefined,
+  ): Promise<{ items: RunView[]; nextCursor: string | null }>;
+  get(runId: string): Promise<RunView>;
+}
 
-apiRouter.get('/health', (_request, response) => {
-  response.status(200).json({ status: 'ok' });
-});
+export interface RunView {
+  id: string;
+  parentRunId: string | null;
+  periodStart: string;
+  periodEnd: string;
+  sourceMode: 'live' | 'mock';
+  status: string;
+  reviewStatus: string;
+  warningCount: number;
+  failureCode: string | null;
+  requestedAt: string;
+}
 
-apiRouter.post('/auth/session', (request, response) => {
-  parseBody(sessionCredentialSchema, request);
-  notImplemented(response);
-});
-apiRouter.get('/auth/session', (_request, response) => notImplemented(response));
-apiRouter.delete('/auth/session', (_request, response) => notImplemented(response));
-apiRouter.get('/system/status', (_request, response) => notImplemented(response));
+const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9._-]{16,128}$/;
 
-apiRouter.get('/report-runs', (request, response) => {
-  const result = listReportRunsQuerySchema.safeParse(request.query);
-  if (!result.success) {
+export const createApiRouter = (runs: RunService | undefined): Router => {
+  const apiRouter = Router();
+
+  apiRouter.get('/health', (_request, response) => {
+    response.status(200).json({ status: 'ok' });
+  });
+
+  registerRunRoutes(apiRouter, runs);
+  registerUnimplementedRoutes(apiRouter);
+  return apiRouter;
+};
+
+const registerRunRoutes = (apiRouter: Router, runs: RunService | undefined): void => {
+  if (!runs) {
+    return;
+  }
+
+  apiRouter.get('/report-runs', async (request, response, next) => {
+    try {
+      const query = listReportRunsQuerySchema.safeParse(request.query);
+      if (!query.success) {
+        throw new ApiError(
+          400,
+          ERROR_CODES.validation,
+          'Query parameters failed validation',
+          detailsFrom(query.error),
+        );
+      }
+      const page = await runs.list(query.data.limit, query.data.cursor);
+      response.status(200).json(page);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  apiRouter.post('/report-runs', async (request, response, next) => {
+    try {
+      const body = parseBody(createReportRunSchema, request);
+      const key = requireIdempotencyKey(request);
+      const { run, replayed } = await runs.create({
+        sourceMode: body.sourceMode,
+        asOf: body.asOf,
+        idempotencyKey: key,
+        principal: 'manager',
+      });
+      response.setHeader('Retry-After', '2');
+      response.status(replayed ? 200 : 202).json(run);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  apiRouter.get('/report-runs/:runId', async (request, response, next) => {
+    try {
+      const runId = parseParam(reportRunIdSchema, request.params.runId ?? '', 'run');
+      response.status(200).json(await runs.get(runId));
+    } catch (error) {
+      next(error);
+    }
+  });
+};
+
+const requireIdempotencyKey = (request: Request): string => {
+  const key = request.get('idempotency-key');
+  if (key === undefined || !IDEMPOTENCY_KEY_PATTERN.test(key)) {
     throw new ApiError(
       400,
       ERROR_CODES.validation,
-      'Query parameters failed validation',
-      detailsFrom(result.error),
+      'Idempotency-Key must be 16-128 letters, digits, periods, underscores, or hyphens',
+      [{ location: 'header', path: 'idempotency-key', code: 'invalid_format' }],
     );
   }
-  notImplemented(response);
-});
+  return key;
+};
 
-apiRouter.post('/report-runs', (request, response) => {
-  parseBody(createReportRunSchema, request);
-  notImplemented(response);
-});
+const registerUnimplementedRoutes = (apiRouter: Router): void => {
+  apiRouter.post('/auth/session', (request, response) => {
+    parseBody(sessionCredentialSchema, request);
+    notImplemented(response);
+  });
+  apiRouter.get('/auth/session', (_request, response) => notImplemented(response));
+  apiRouter.delete('/auth/session', (_request, response) => notImplemented(response));
+  apiRouter.get('/system/status', (_request, response) => notImplemented(response));
 
-apiRouter.get('/report-runs/:runId', (request, response) => {
-  parseParam(reportRunIdSchema, request.params.runId ?? '', 'run');
-  notImplemented(response);
-});
+  apiRouter.post('/report-runs/:runId/regenerate', (request, response) => {
+    parseParam(reportRunIdSchema, request.params.runId ?? '', 'run');
+    parseBody(regenerateReportRunSchema, request);
+    notImplemented(response);
+  });
 
-apiRouter.post('/report-runs/:runId/regenerate', (request, response) => {
-  parseParam(reportRunIdSchema, request.params.runId ?? '', 'run');
-  parseBody(regenerateReportRunSchema, request);
-  notImplemented(response);
-});
+  apiRouter.post('/report-runs/:runId/review', (request, response) => {
+    parseParam(reportRunIdSchema, request.params.runId ?? '', 'run');
+    notImplemented(response);
+  });
 
-apiRouter.post('/report-runs/:runId/review', (request, response) => {
-  parseParam(reportRunIdSchema, request.params.runId ?? '', 'run');
-  notImplemented(response);
-});
+  apiRouter.post('/report-runs/:runId/approve', (request, response) => {
+    parseParam(reportRunIdSchema, request.params.runId ?? '', 'run');
+    notImplemented(response);
+  });
 
-apiRouter.post('/report-runs/:runId/approve', (request, response) => {
-  parseParam(reportRunIdSchema, request.params.runId ?? '', 'run');
-  notImplemented(response);
-});
+  apiRouter.get('/report-runs/:runId/metrics', (request, response) => {
+    parseParam(reportRunIdSchema, request.params.runId ?? '', 'run');
+    notImplemented(response);
+  });
 
-apiRouter.get('/report-runs/:runId/metrics', (request, response) => {
-  parseParam(reportRunIdSchema, request.params.runId ?? '', 'run');
-  notImplemented(response);
-});
+  apiRouter.get('/report-runs/:runId/commentary', (request, response) => {
+    parseParam(reportRunIdSchema, request.params.runId ?? '', 'run');
+    notImplemented(response);
+  });
 
-apiRouter.get('/report-runs/:runId/commentary', (request, response) => {
-  parseParam(reportRunIdSchema, request.params.runId ?? '', 'run');
-  notImplemented(response);
-});
+  apiRouter.get('/report-runs/:runId/commentary/revisions', (request, response) => {
+    parseParam(reportRunIdSchema, request.params.runId ?? '', 'run');
+    notImplemented(response);
+  });
 
-apiRouter.get('/report-runs/:runId/commentary/revisions', (request, response) => {
-  parseParam(reportRunIdSchema, request.params.runId ?? '', 'run');
-  notImplemented(response);
-});
+  apiRouter.put('/report-runs/:runId/commentary', (request, response) => {
+    parseParam(reportRunIdSchema, request.params.runId ?? '', 'run');
+    parseBody(commentarySchema, request);
+    notImplemented(response);
+  });
 
-apiRouter.put('/report-runs/:runId/commentary', (request, response) => {
-  parseParam(reportRunIdSchema, request.params.runId ?? '', 'run');
-  parseBody(commentarySchema, request);
-  notImplemented(response);
-});
+  apiRouter.get('/report-runs/:runId/artifacts', (request, response) => {
+    parseParam(reportRunIdSchema, request.params.runId ?? '', 'run');
+    notImplemented(response);
+  });
 
-apiRouter.get('/report-runs/:runId/artifacts', (request, response) => {
-  parseParam(reportRunIdSchema, request.params.runId ?? '', 'run');
-  notImplemented(response);
-});
-
-apiRouter.get('/report-runs/:runId/artifacts/:artifactId/content', (request, response) => {
-  parseParam(reportRunIdSchema, request.params.runId ?? '', 'run');
-  parseParam(artifactIdSchema, request.params.artifactId ?? '', 'artifact');
-  notImplemented(response);
-});
+  apiRouter.get('/report-runs/:runId/artifacts/:artifactId/content', (request, response) => {
+    parseParam(reportRunIdSchema, request.params.runId ?? '', 'run');
+    parseParam(artifactIdSchema, request.params.artifactId ?? '', 'artifact');
+    notImplemented(response);
+  });
+};

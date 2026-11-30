@@ -1,0 +1,67 @@
+import { createHash } from 'node:crypto';
+import type { Pool } from 'pg';
+import type { RunService, RunView } from '../routes/api.js';
+import {
+  createRun,
+  findRunByIdempotencyKey,
+  getRun,
+  listRuns,
+  type ReportRun,
+} from '../storage/run-repository.js';
+import { computeReportingWindow, parseAsOf } from './reporting-window.js';
+
+const toView = (run: ReportRun): RunView => ({
+  id: run.id,
+  parentRunId: run.parentRunId,
+  periodStart: run.periodStart.toISOString(),
+  periodEnd: run.periodEnd.toISOString(),
+  sourceMode: run.sourceMode,
+  status: run.status,
+  reviewStatus: run.reviewStatus,
+  warningCount: run.warningCount,
+  failureCode: run.failureCode,
+  requestedAt: run.requestedAt.toISOString(),
+});
+
+// The fingerprint covers the normalized request so a reused key with different content conflicts.
+const fingerprintOf = (input: { sourceMode: string; asOf: string | undefined }): string =>
+  createHash('sha256')
+    .update(JSON.stringify({ sourceMode: input.sourceMode, asOf: input.asOf ?? null }))
+    .digest('hex');
+
+export const createRunService = (pool: Pool): RunService => ({
+  async create(input) {
+    const fingerprint = fingerprintOf(input);
+    const context = {
+      principalScope: input.principal,
+      endpointScope: 'report-runs:create' as const,
+      key: input.idempotencyKey,
+      fingerprint,
+    };
+
+    const existing = await findRunByIdempotencyKey(pool, context);
+    if (existing) {
+      return { run: toView(existing), replayed: true };
+    }
+
+    // The reporting window uses asOf when supplied, otherwise the run timestamp.
+    const now = new Date();
+    const asOf = input.asOf ? parseAsOf(input.asOf, now) : now;
+    const run = await createRun(pool, {
+      sourceMode: input.sourceMode,
+      window: computeReportingWindow(asOf),
+      ...(input.parentRunId ? { parentRunId: input.parentRunId } : {}),
+      idempotency: context,
+    });
+    return { run: toView(run), replayed: false };
+  },
+
+  async list(limit, cursor) {
+    const page = await listRuns(pool, limit, cursor);
+    return { items: page.items.map(toView), nextCursor: page.nextCursor };
+  },
+
+  async get(runId) {
+    return toView(await getRun(pool, runId));
+  },
+});

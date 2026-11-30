@@ -2,6 +2,7 @@ export const ERROR_CODES = {
   validation: 'VALIDATION_ERROR',
   originOrCsrf: 'ORIGIN_OR_CSRF_REJECTED',
   notFound: 'NOT_FOUND',
+  conflict: 'CONFLICT',
   requestTooLarge: 'REQUEST_TOO_LARGE',
   notImplemented: 'NOT_IMPLEMENTED',
   serviceUnavailable: 'SERVICE_UNAVAILABLE',
