@@ -1,6 +1,6 @@
 # Implementation Tasks
 
-**Status:** In progress; 9 of 45 tasks accepted; prototype has 10 remaining open tasks
+**Status:** In progress; 10 of 45 tasks accepted; prototype has 9 remaining open tasks
 **Baseline:** [plan.md](./plan.md) and [specification.md](./specification.md)
 **Convention:** A task is complete only when its acceptance criteria pass and
 its specification traceability is recorded. Do not start a later feature slice
@@ -266,18 +266,24 @@ smoke checks pass.
 
 ## Phase 2 — Frontend Setup (UI Skeleton and Routing)
 
-### FE-01 — Establish React/Vite frontend tooling
+### FE-01 — Establish React/Vite frontend tooling, application shell, and typed API client (absorbs FE-02, FE-03)
 
 **Depends on:** BE-01, BE-02
 **Trace:** Constitution — Mandated Technology Stack and Coding Standards
 
 Acceptance criteria:
 
-- [ ] Frontend uses the mandated React, Vite, plugin, and TypeScript versions.
-- [ ] Strict type checking, build, lint, formatting, and component-test commands
-  pass from a clean install.
-- [ ] Frontend bundle contains no Jira, Confluence, database, or bridge
-  credentials.
+- [x] Frontend uses the mandated React 18.3.1, Vite 8.4.0, `@vitejs/plugin-react`
+  6.3.0, and TypeScript 7.0.2 (workspace-wide). Routing, test, and jsdom packages are
+  pinned exactly.
+- [x] Strict type checking, build, lint, formatting, and component-test commands
+  pass (frontend: 10 tests across shell and API client; workspace: 36 tests).
+- [x] Frontend bundle contains no Jira, Confluence, database, or bridge
+  credentials. (`scripts/check-bundle.mjs` runs as part of `npm run build` and
+  fails on forbidden names.)
+- [x] FE-02 (route shells, shared pending states, route tests) and FE-03 (typed
+  `/api/v1` client with success, validation, unavailable, and timeout tests) are
+  included. The Vite dev server proxies `/api` to the backend; verified live.
 
 ### FE-02 — Implement application shell and route map — MERGED into FE-01
 
