@@ -1,6 +1,6 @@
 # Implementation Tasks
 
-**Status:** In progress; 12 of 19 in-scope tasks accepted; 7 open (F1-03, F2-01, F2-02, F3-01, F5-01, F7-01, TEST-01)
+**Status:** In progress; 13 of 19 in-scope tasks accepted; 6 open (F2-01, F2-02, F3-01, F5-01, F7-01, TEST-01)
 **Baseline:** [plan.md](./plan.md) and [specification.md](./specification.md)
 **Convention:** A task is complete only when its acceptance criteria pass and
 its specification traceability is recorded. Do not start a later feature slice
@@ -387,14 +387,22 @@ Acceptance criteria:
 
 Acceptance criteria:
 
-- [ ] The UI displays run period, source mode, status, warning count, and
-  artifact availability from the API.
-- [ ] The manager can submit a live/mock generation request with a validated
-  optional `asOf` value and see queued/running/terminal states.
-- [ ] Failed and incomplete runs are not rendered as successful completed
-  reports.
-- [ ] UI tests cover loading, empty, invalid configuration, failure, and
-  successful mock-run states.
+- [x] The UI displays run period (in IST), source mode, status, warning count, and
+  artifact availability from the API. (Artifact availability shows "Not available
+  yet" until F5-02 exists; it is never a count.)
+- [x] The manager can submit a live/mock generation request with a validated
+  optional `asOf` value and see queued/running/terminal states. (`asOf` is checked
+  before sending. Polling backs off from 2s to 10s and stops at a terminal state
+  or an error. Verified in the browser against the real backend.)
+- [x] Failed and incomplete runs are not rendered as successful completed
+  reports. (Each status has its own label; tests assert the success text is absent.)
+- [x] UI tests cover loading, empty, invalid configuration, failure, and
+  successful mock-run states. (22 frontend tests.)
+
+**Scope note:** this criterion set covers the run and generation UI. The review and
+commentary parts absorbed from F5-05 (review/approve endpoints, commentary API) are
+still 501 on the backend, so they are not in this task's UI and remain open under
+F5-05's absorbed criteria.
 
 ### F2-01 — Implement resilient Jira client and normalization
 

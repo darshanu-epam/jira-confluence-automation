@@ -1,6 +1,14 @@
 export const API_BASE_PATH = '/api/v1';
 
-export type ApiFailureKind = 'validation' | 'unavailable' | 'timeout' | 'notImplemented' | 'other';
+export type ApiFailureKind =
+  | 'validation'
+  | 'unavailable'
+  | 'timeout'
+  | 'notImplemented'
+  | 'notFound'
+  | 'conflict'
+  | 'configurationInvalid'
+  | 'other';
 
 export interface ApiErrorBody {
   error: { code: string; message: string };
@@ -28,6 +36,9 @@ export interface ApiClientOptions {
 
 const kindFromStatus = (status: number): ApiFailureKind => {
   if (status === 400) return 'validation';
+  if (status === 404) return 'notFound';
+  if (status === 409) return 'conflict';
+  if (status === 422) return 'configurationInvalid';
   if (status === 501) return 'notImplemented';
   if (status === 503) return 'unavailable';
   return 'other';
@@ -83,6 +94,12 @@ export const createApiClient = (options: ApiClientOptions = {}) => {
 
   return {
     get: <T>(path: string) => request<T>(path, { method: 'GET' }),
+    post: <T>(path: string, body: unknown, headers: Record<string, string> = {}) =>
+      request<T>(path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...headers },
+        body: JSON.stringify(body),
+      }),
   };
 };
 
