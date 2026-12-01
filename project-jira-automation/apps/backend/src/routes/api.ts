@@ -13,6 +13,7 @@ import {
 } from '@jira-confluence-automation/shared';
 import type { ZodType } from 'zod';
 import { ApiError, sendError } from '../http/errors.js';
+import { readArtifactFile } from '../runs/artifact-reader.js';
 
 // Route handlers validate inputs and then report NOT_IMPLEMENTED until the owning task
 // provides data. No success-shaped data is fabricated.
@@ -69,6 +70,18 @@ export interface RunService {
     idempotencyKey: string;
     principal: string;
   }): Promise<{ run: RunView; replayed: boolean }>;
+  review(runId: string): Promise<RunView>;
+  approve(runId: string): Promise<RunView>;
+  saveCommentary(
+    runId: string,
+    input: { highlights: string[]; nextSteps: string[] },
+  ): Promise<unknown>;
+  latestCommentary(runId: string): Promise<unknown>;
+  artifacts(runId: string): Promise<unknown[]>;
+  artifactContent(
+    runId: string,
+    artifactId: string,
+  ): Promise<{ storageKey: string; contentType: string; filename: string } | null>;
 }
 
 export interface RunView {
@@ -174,6 +187,78 @@ const registerRunRoutes = (apiRouter: Router, runs: RunService | undefined): voi
       next(error);
     }
   });
+
+  apiRouter.post('/report-runs/:runId/review', async (request, response, next) => {
+    try {
+      const runId = parseParam(reportRunIdSchema, request.params.runId ?? '', 'run');
+      response.status(200).json(await runs.review(runId));
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  apiRouter.post('/report-runs/:runId/approve', async (request, response, next) => {
+    try {
+      const runId = parseParam(reportRunIdSchema, request.params.runId ?? '', 'run');
+      response.status(200).json(await runs.approve(runId));
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  apiRouter.get('/report-runs/:runId/commentary', async (request, response, next) => {
+    try {
+      const runId = parseParam(reportRunIdSchema, request.params.runId ?? '', 'run');
+      response.status(200).json(await runs.latestCommentary(runId));
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  apiRouter.put('/report-runs/:runId/commentary', async (request, response, next) => {
+    try {
+      const runId = parseParam(reportRunIdSchema, request.params.runId ?? '', 'run');
+      const body = parseBody(commentarySchema, request);
+      response.status(200).json(await runs.saveCommentary(runId, body));
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  apiRouter.get('/report-runs/:runId/artifacts', async (request, response, next) => {
+    try {
+      const runId = parseParam(reportRunIdSchema, request.params.runId ?? '', 'run');
+      response.status(200).json({ items: await runs.artifacts(runId) });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  apiRouter.get(
+    '/report-runs/:runId/artifacts/:artifactId/content',
+    async (request, response, next) => {
+      try {
+        const runId = parseParam(reportRunIdSchema, request.params.runId ?? '', 'run');
+        const artifactId = parseParam(
+          artifactIdSchema,
+          request.params.artifactId ?? '',
+          'artifact',
+        );
+        const artifact = await runs.artifactContent(runId, artifactId);
+        if (!artifact) {
+          response
+            .status(404)
+            .json({ error: { code: 'NOT_FOUND', message: 'Artifact not found' } });
+          return;
+        }
+        response.setHeader('Content-Type', artifact.contentType);
+        response.setHeader('Content-Disposition', `attachment; filename="${artifact.filename}"`);
+        response.status(200).send(await readArtifactFile(artifact.storageKey));
+      } catch (error) {
+        next(error);
+      }
+    },
+  );
 };
 
 const requireIdempotencyKey = (request: Request): string => {
@@ -197,41 +282,4 @@ const registerUnimplementedRoutes = (apiRouter: Router): void => {
   apiRouter.get('/auth/session', (_request, response) => notImplemented(response));
   apiRouter.delete('/auth/session', (_request, response) => notImplemented(response));
   apiRouter.get('/system/status', (_request, response) => notImplemented(response));
-
-  apiRouter.post('/report-runs/:runId/review', (request, response) => {
-    parseParam(reportRunIdSchema, request.params.runId ?? '', 'run');
-    notImplemented(response);
-  });
-
-  apiRouter.post('/report-runs/:runId/approve', (request, response) => {
-    parseParam(reportRunIdSchema, request.params.runId ?? '', 'run');
-    notImplemented(response);
-  });
-
-  apiRouter.get('/report-runs/:runId/commentary', (request, response) => {
-    parseParam(reportRunIdSchema, request.params.runId ?? '', 'run');
-    notImplemented(response);
-  });
-
-  apiRouter.get('/report-runs/:runId/commentary/revisions', (request, response) => {
-    parseParam(reportRunIdSchema, request.params.runId ?? '', 'run');
-    notImplemented(response);
-  });
-
-  apiRouter.put('/report-runs/:runId/commentary', (request, response) => {
-    parseParam(reportRunIdSchema, request.params.runId ?? '', 'run');
-    parseBody(commentarySchema, request);
-    notImplemented(response);
-  });
-
-  apiRouter.get('/report-runs/:runId/artifacts', (request, response) => {
-    parseParam(reportRunIdSchema, request.params.runId ?? '', 'run');
-    notImplemented(response);
-  });
-
-  apiRouter.get('/report-runs/:runId/artifacts/:artifactId/content', (request, response) => {
-    parseParam(reportRunIdSchema, request.params.runId ?? '', 'run');
-    parseParam(artifactIdSchema, request.params.artifactId ?? '', 'artifact');
-    notImplemented(response);
-  });
 };

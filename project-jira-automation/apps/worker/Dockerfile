@@ -14,9 +14,9 @@ COPY apps/worker/tsconfig.json apps/worker/tsconfig.json
 COPY packages/shared/tsconfig.json packages/shared/tsconfig.json
 COPY apps/worker/src apps/worker/src
 COPY packages/shared/src packages/shared/src
-# The worker runs the backend durable-job module, so its sources and the run lifecycle are built here.
-COPY apps/backend/src/jobs apps/backend/src/jobs
-COPY apps/backend/src/runs/lifecycle.ts apps/backend/src/runs/lifecycle.ts
+# The worker compiles the backend job modules and everything they import, so the backend source tree
+# is copied in full. Copying only part of it breaks the build when a job imports another module.
+COPY apps/backend/src apps/backend/src
 RUN npm run build --workspace @jira-confluence-automation/shared
 RUN npm run build --workspace @jira-confluence-automation/worker
 RUN npm prune --omit=dev --workspace @jira-confluence-automation/worker --workspace @jira-confluence-automation/shared

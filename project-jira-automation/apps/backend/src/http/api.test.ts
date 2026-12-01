@@ -18,6 +18,24 @@ const unusedRunService = {
   metrics: async () => {
     throw new Error('run service should not be called in validation tests');
   },
+  review: async () => {
+    throw new Error('run service should not be called in validation tests');
+  },
+  approve: async () => {
+    throw new Error('run service should not be called in validation tests');
+  },
+  saveCommentary: async () => {
+    throw new Error('run service should not be called in validation tests');
+  },
+  latestCommentary: async () => {
+    throw new Error('run service should not be called in validation tests');
+  },
+  artifacts: async () => {
+    throw new Error('run service should not be called in validation tests');
+  },
+  artifactContent: async () => {
+    throw new Error('run service should not be called in validation tests');
+  },
 };
 
 const app = createApp({
@@ -84,9 +102,7 @@ describe('API envelope and request protections', () => {
   });
 
   it('returns NOT_IMPLEMENTED for valid requests to routes that are not built yet', async () => {
-    const response = await request(app)
-      .post('/api/v1/report-runs/00000000-0000-4000-8000-000000000000/review')
-      .set('Origin', origin);
+    const response = await request(app).get('/api/v1/auth/session').set('Origin', origin);
     expect(response.status).toBe(501);
     expect(response.body.error.code).toBe('NOT_IMPLEMENTED');
   });

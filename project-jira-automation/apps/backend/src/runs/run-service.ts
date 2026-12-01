@@ -9,6 +9,14 @@ import {
   type ReportRun,
 } from '../storage/run-repository.js';
 import { computeReportingWindow, parseAsOf } from './reporting-window.js';
+import {
+  approveRun,
+  artifactStorageKey,
+  latestCommentary,
+  listArtifacts,
+  markReviewed,
+  saveCommentary,
+} from './review-repository.js';
 import { getActiveConfiguration } from '../storage/configuration-repository.js';
 
 const toView = (run: ReportRun): RunView => ({
@@ -130,6 +138,32 @@ export const createRunService = (pool: Pool): RunService => ({
   async list(limit, cursor) {
     const page = await listRuns(pool, limit, cursor);
     return { items: page.items.map(toView), nextCursor: page.nextCursor };
+  },
+
+  async review(runId) {
+    await markReviewed(pool, runId, new Date());
+    return toView(await getRun(pool, runId));
+  },
+
+  async approve(runId) {
+    await approveRun(pool, runId, new Date());
+    return toView(await getRun(pool, runId));
+  },
+
+  async saveCommentary(runId, input) {
+    return saveCommentary(pool, runId, input, new Date());
+  },
+
+  async latestCommentary(runId) {
+    return latestCommentary(pool, runId);
+  },
+
+  async artifacts(runId) {
+    return listArtifacts(pool, runId);
+  },
+
+  async artifactContent(runId, artifactId) {
+    return artifactStorageKey(pool, runId, artifactId);
   },
 
   async get(runId) {

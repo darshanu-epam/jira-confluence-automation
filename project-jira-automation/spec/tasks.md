@@ -2,7 +2,7 @@
 
 **Assumption:** Live Jira/Confluence connectivity is not available for this work. Remaining criteria are verified with a local mock Jira HTTP stand-in and mock data; live verification is recorded as a separate open item.
 
-**Status:** In progress; 16 of 19 in-scope tasks accepted (F3-01 and F5-01 closed with mock verification); PowerPoint deck work (F5-01 deck criteria, F5-02) marked out of scope; open: F7-01 (partial: scheduled/manual shared path, needs F7-02, out of scope), TEST-01 (needs review, commentary, artifact-download routes and a clean-environment run); live Jira verification open (see assumption)
+**Status:** In progress; 16 of 19 in-scope tasks accepted (F3-01 and F5-01 closed with mock verification); PowerPoint deck work (F5-01 deck criteria, F5-02) marked out of scope; open: F7-01 (partial: scheduled/manual shared path, needs F7-02, out of scope), TEST-01 (partial: API flow verified; Compose stack run, period/provenance display, and scheduled path still open); live Jira verification open (see assumption)
 **Baseline:** [plan.md](./plan.md) and [specification.md](./specification.md)
 **Convention:** A task is complete only when its acceptance criteria pass and
 its specification traceability is recorded. Do not start a later feature slice
@@ -757,12 +757,19 @@ F6-02, F7-01, F7-02
 Acceptance criteria:
 
 - [ ] A clean Compose environment applies migrations and reports healthy
-  readiness.
-- [ ] A mock report can be generated through UI/API, processed by the worker,
-  persisted, reviewed, and downloaded end to end.
+  readiness. PARTIAL: migrations apply to a clean PostgreSQL 15.20 database through the app's
+  migration function and readiness is checked. The Compose stack itself was not started here.
+- [x] A mock report can be generated through UI/API, processed by the worker,
+  persisted, reviewed, and downloaded end to end. (`runs/clean-flow.test.ts`: create via API,
+  worker mock path against the mock Jira site, `succeeded`, commentary revision 1, review, approve,
+  edit resets to pending review, artifact listed and downloaded with a matching checksum. The
+  browser UI was not exercised; the flow is API-level.)
 - [ ] Current/previous periods, metric provenance, warnings, review states,
-  commentary revisions, and artifact lineage are visible and consistent.
-- [ ] Manual and scheduled job paths share the same report behavior.
+  commentary revisions, and artifact lineage are visible and consistent. PARTIAL: review states,
+  commentary revisions and artifact lineage are verified. Current/previous period display and
+  metric provenance are not exposed by the API yet (the metrics endpoint still reports unavailable).
+- [ ] Manual and scheduled job paths share the same report behavior. OPEN: the scheduled trigger
+  is F7-02, which is out of scope, so only the manual path exists.
 
 ### TEST-02 — Verify data accuracy against approved expected results — OUT OF SCOPE (prototype)
 

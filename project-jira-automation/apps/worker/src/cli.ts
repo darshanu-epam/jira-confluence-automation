@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
+import { mockReportWork } from '../../backend/src/jobs/mock-report.js';
 import { sprintCollectionWork } from '../../backend/src/jobs/sprint-work.js';
 import { createWorkerLoop } from './loop.js';
 
@@ -17,9 +18,12 @@ const pool = new Pool({
 
 // Each job collects sprint data. A run is never marked succeeded on sprint data alone (see
 // sprint-work.ts), so the full report remains incomplete until F5/TEST-01 is built.
+// MOCK_REPORT=1 runs the mock report path (used by the clean-environment flow). Without it, runs
+// stay incomplete because only sprint data is collected.
+const collection = sprintCollectionWork(pool, () => new Date());
 const loop = createWorkerLoop({
   pool,
-  work: sprintCollectionWork(pool, () => new Date()),
+  work: process.env.MOCK_REPORT === '1' ? mockReportWork(pool, collection) : collection,
   workerId: `worker-${randomUUID()}`,
   pollMs,
 });

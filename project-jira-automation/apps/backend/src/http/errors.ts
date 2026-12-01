@@ -71,6 +71,7 @@ const mapDomainError = (
         details: [],
       };
     case 'InvalidRunTransitionError':
+    case 'ReviewStateError':
       return {
         status: 409,
         code: ERROR_CODES.conflict,
