@@ -78,27 +78,27 @@ Each is blocked on confirmation from the manager; the backlog proceeds with the 
 ### 2.3 Narrative and report outputs
 - [ ] C-30 — Narrative builder: key messages and next steps generated from metrics (e.g. "17 incidents fixed of 21 reported; backlog down 3 to 9") · P1 · M · C-20, C-24 · custom skill · Approach 3 — synthesize the full metric set consistently
 - [ ] C-31 — Merge manual notes file into highlights and next steps · P2 · S · C-30, S-07 · custom skill · Approach 1 — combine a small number of inputs
-- [ ] C-32 — Deck foundation: 16:9 layout, theme, helper functions for native tables, charts and KPI cards · P1 · M · S-03 · custom skill — OUT OF SCOPE (prototype; PowerPoint deck): would exceed available AI token computation capacity
-- [ ] C-33 — Slide 1: Title (account, week, overall status) · P1 · S · C-32, C-24 · custom skill — OUT OF SCOPE (prototype; PowerPoint deck): would exceed available AI token computation capacity
-- [ ] C-34 — Slide 2: Executive summary (KPI cards, status by area, key messages) · P1 · M · C-32, C-30 · custom skill · Approach 3 — consolidate several KPI areas — OUT OF SCOPE (prototype; PowerPoint deck): would exceed available AI token computation capacity
-- [ ] C-35 — Slide 3: Sprint delivery progress · P1 · M · C-32, C-21 · custom skill · Approach 3 — summarize sprint issue data — OUT OF SCOPE (prototype; PowerPoint deck): would exceed available AI token computation capacity
-- [ ] C-36 — Slide 4: Incident overview (reported / addressed / fixed / backlog, priority table, MTTA/MTTR) · P1 · M · C-32, C-14 · custom skill · Approach 3 — combine incident metrics and breakdowns — OUT OF SCOPE (prototype; PowerPoint deck): would exceed available AI token computation capacity
-- [ ] C-37 — Slide 5: SLA compliance (per-priority table, breaches with keys and summaries, at-risk count) · P1 · M · C-32, C-18 · custom skill · Approach 3 — assemble multiple SLA results — OUT OF SCOPE (prototype; PowerPoint deck): would exceed available AI token computation capacity
-- [ ] C-38 — Slide 6: Week-over-week comparison (comparison chart and table) · P1 · M · C-32, C-20 · custom skill · Approach 3 — compare a metric set across weeks — OUT OF SCOPE (prototype; PowerPoint deck): would exceed available AI token computation capacity
-- [ ] C-39 — Slide 7: Backlog aging and recurring categories (categories portion P3) · P2 · M · C-32, C-15 · custom skill · Approach 3 — group and rank multiple incidents — OUT OF SCOPE (prototype; PowerPoint deck): would exceed available AI token computation capacity
-- [ ] C-40 — Slide 11: Blockers (Blocked items with keys and summaries) · P1 · S · C-32, C-21 · custom skill · Approach 3 — render the full blocked-item list — OUT OF SCOPE (prototype; PowerPoint deck): would exceed available AI token computation capacity
-- [ ] C-41 — Slide 12: Next steps · P1 · S · C-32, C-30 · custom skill — OUT OF SCOPE (prototype; PowerPoint deck): would exceed available AI token computation capacity
-- [ ] C-41 — Slide 12: Next steps · P1 · S · C-32, C-30 · custom skill · Approach 3 — derive actions from multiple metrics — OUT OF SCOPE (prototype; PowerPoint deck): would exceed available AI token computation capacity
+- [ ] C-32 — Deck foundation: 16:9 layout, theme, helper functions for native tables, charts and KPI cards · P1 · M · S-03 · custom skill
+- [ ] C-33 — Slide 1: Title (account, week, overall status) · P1 · S · C-32, C-24 · custom skill
+- [ ] C-34 — Slide 2: Executive summary (KPI cards, status by area, key messages) · P1 · M · C-32, C-30 · custom skill · Approach 3 — consolidate several KPI areas
+- [ ] C-35 — Slide 3: Sprint delivery progress · P1 · M · C-32, C-21 · custom skill · Approach 3 — summarize sprint issue data
+- [ ] C-36 — Slide 4: Incident overview (reported / addressed / fixed / backlog, priority table, MTTA/MTTR) · P1 · M · C-32, C-14 · custom skill · Approach 3 — combine incident metrics and breakdowns
+- [ ] C-37 — Slide 5: SLA compliance (per-priority table, breaches with keys and summaries, at-risk count) · P1 · M · C-32, C-18 · custom skill · Approach 3 — assemble multiple SLA results
+- [ ] C-38 — Slide 6: Week-over-week comparison (comparison chart and table) · P1 · M · C-32, C-20 · custom skill · Approach 3 — compare a metric set across weeks
+- [ ] C-39 — Slide 7: Backlog aging and recurring categories (categories portion P3) · P2 · M · C-32, C-15 · custom skill · Approach 3 — group and rank multiple incidents
+- [ ] C-40 — Slide 11: Blockers (Blocked items with keys and summaries) · P1 · S · C-32, C-21 · custom skill · Approach 3 — render the full blocked-item list
+- [ ] C-41 — Slide 12: Next steps · P1 · S · C-32, C-30 · custom skill
+- [ ] C-41 — Slide 12: Next steps · P1 · S · C-32, C-30 · custom skill · Approach 3 — derive actions from multiple metrics
 - [ ] C-42 — Email builder: HTML body (status, KPI row, key messages, SLA table, next steps) plus plain-text alternative · P1 · M · C-30, C-37 · custom skill · Approach 3 — assemble several report data sections
-- [ ] C-43 — Privacy guard: aggregates only; keys and summaries limited to SLA breaches and blockers; no assignee/per-person data anywhere in deck or email; automated check · P1 · M · C-33–C-42 · custom skill · Approach 3 — scan all generated report files consistently — OUT OF SCOPE (prototype; PowerPoint deck): would exceed available AI token computation capacity
+- [ ] C-43 — Privacy guard: aggregates only; keys and summaries limited to SLA breaches and blockers; no assignee/per-person data anywhere in deck or email; automated check · P1 · M · C-33–C-42 · custom skill · Approach 3 — scan all generated report files consistently
 - [ ] C-44 — Dated output folder `data/output/<date>/` (re-runs overwrite same-day draft only, never a previous week) · P1 · S · C-25 · custom skill · Approach 3 — manage the complete multi-file output set
 - [ ] C-45 — CLI `generate --mock [--as-of DATE]` wiring window → metrics → narrative → deck + email + metrics.json (`scripts/generate_report.py`) · P1 · M · C-25, C-34, C-42, C-44 · **MVP complete** · custom skill · Approach 3 — repeatable end-to-end multi-output pipeline
 
 ### 2.4 Deferred core features
 - [ ] C-50 — RAID model and table parser/validator (columns, Type, Severity values; clear errors for missing/unknown values) using a recorded sample page · P3 · M · S-06 · custom skill (parser logic; MCP can help source the sample page, see D-09) · Approach 3 — validate every row and allowed value consistently
-- [ ] C-51 — Slide 8: RAID risks, assumptions and issues · P3 · M · C-32, C-50 · custom skill · Approach 3 — render multiple RAID records — OUT OF SCOPE (prototype; PowerPoint deck): would exceed available AI token computation capacity
-- [ ] C-52 — Slide 9: Dependencies · P3 · S · C-32, C-50 · custom skill · Approach 3 — render the complete dependency list — OUT OF SCOPE (prototype; PowerPoint deck): would exceed available AI token computation capacity
-- [ ] C-53 — Slide 10: Decisions required, plus top risks / decisions in the email · P3 · S · C-32, C-42, C-50 · custom skill · Approach 3 — aggregate RAID decisions across outputs — OUT OF SCOPE (prototype; PowerPoint deck): would exceed available AI token computation capacity
+- [ ] C-51 — Slide 8: RAID risks, assumptions and issues · P3 · M · C-32, C-50 · custom skill · Approach 3 — render multiple RAID records
+- [ ] C-52 — Slide 9: Dependencies · P3 · S · C-32, C-50 · custom skill · Approach 3 — render the complete dependency list
+- [ ] C-53 — Slide 10: Decisions required, plus top risks / decisions in the email · P3 · S · C-32, C-42, C-50 · custom skill · Approach 3 — aggregate RAID decisions across outputs
 - [ ] C-54 — RAID exposure feeds RAG (0 / 1–2 / 3+ open High risks or issues) · P3 · S · C-24, C-50 · custom skill · Approach 3 — count and classify all open RAID items
 - [ ] C-55 — Private `workload` command: per-person workload and throughput summary saved locally, never attached or emailed · P3 · M · C-05, C-10 · custom skill · Approach 3 — aggregate work items across people
 
@@ -141,12 +141,12 @@ Each is blocked on confirmation from the manager; the backlog proceeds with the 
 - [ ] T-11 — RAID parser: valid table, missing column, unknown Type/Severity · P3 · S · C-50 · custom skill
 
 ### Integration and acceptance
-- [ ] T-20 — Deck smoke test: expected slide count, no empty tables, no placeholder text · P1 · S · C-45 · custom skill — OUT OF SCOPE (prototype; PowerPoint deck): would exceed available AI token computation capacity
+- [ ] T-20 — Deck smoke test: expected slide count, no empty tables, no placeholder text · P1 · S · C-45 · custom skill
 - [ ] T-21 — Privacy test: scan deck, email and `metrics.json` outputs for assignee names and for ticket keys outside breaches/blockers · P1 · S · C-43 · custom skill
 - [ ] T-22 — End-to-end mock run in CI-style test: `generate --mock --as-of` produces all expected files · P1 · S · C-45 · custom skill
 - [ ] T-23 — Golden-file test: fixed mock data yields stable `metrics.json` (hand-verified once) · P1 · M · C-25, C-06 · custom skill
 - [ ] T-24 — Failure-mode tests: Jira down, bad token, partial fetch → clear error and no partial output · P2 · S · I-04 · custom skill
-- [ ] T-25 — Manual visual check of the deck in PowerPoint (layout, overflow, chart legibility) · P1 · S · C-45 · custom skill — OUT OF SCOPE (prototype; PowerPoint deck): would exceed available AI token computation capacity
+- [ ] T-25 — Manual visual check of the deck in PowerPoint (layout, overflow, chart legibility) · P1 · S · C-45 · custom skill
 - [ ] T-26 — Outlook draft check: correct body, attachment, not sent (manual, on the target laptop) · P2 · S · I-11 · custom skill
 - [ ] T-27 — Live validation: for one real week, incident counts, SLA results and sprint figures match manual Jira checks; fix gaps · P2 · L · I-04 · MCP (cross-check `metrics.json` against live Jira via `mcp-atlassian` queries instead of manual UI checks)
 - [ ] T-28 — Task Scheduler run produces a draft unattended at Friday 18:00 IST · P3 · M · I-22 · custom skill
