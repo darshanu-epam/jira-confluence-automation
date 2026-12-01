@@ -1,6 +1,8 @@
 services:
   frontend:
-    image: nginx:1.29.4-alpine
+    build:
+      context: .
+      dockerfile: apps/frontend/Dockerfile
     ports:
       - "127.0.0.1:5173:80"
     depends_on:

@@ -11,7 +11,7 @@
     "build": "tsc --project tsconfig.json",
     "start": "node dist/server.js",
     "migrate": "node dist/migrate.js",
-    "typecheck": "tsc --noEmit --project tsconfig.json",
+    "typecheck": "tsc --noEmit --project tsconfig.json && tsc --noEmit --project tsconfig.test.json",
     "lint": "biome lint src",
     "format": "biome format --write src package.json tsconfig.json",
     "format:check": "biome ci --linter-enabled=false --assist-enabled=false src package.json tsconfig.json",
