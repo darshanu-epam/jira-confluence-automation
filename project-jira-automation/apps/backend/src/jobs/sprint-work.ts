@@ -6,7 +6,11 @@ import {
   type JiraCredentials,
 } from '../integrations/jira/credentials.js';
 import { collectSprintMetrics } from '../metrics/sprint-collection.js';
-import { getActiveConfiguration } from '../storage/configuration-repository.js';
+import { recordMetricsArtifact } from '../reports/artifact-wiring.js';
+import {
+  getActiveConfiguration,
+  type ConfigurationRevision,
+} from '../storage/configuration-repository.js';
 import { JobFailureError, type JobWork } from './processor.js';
 import type { ClaimedJob } from './queue.js';
 
@@ -38,7 +42,17 @@ export const sprintCollectionWork = (pool: Pool, now: () => Date): JobWork => ({
       throw error;
     }
 
-    const revision = await getActiveConfiguration(pool);
+    let revision: ConfigurationRevision;
+    try {
+      revision = await getActiveConfiguration(pool);
+    } catch {
+      // A missing or invalid stored configuration is permanent: retrying cannot fix it. The message
+      // is not kept because validation errors can echo configuration values.
+      throw new JobFailureError(
+        'CONFIGURATION_INVALID',
+        'The active configuration is missing or invalid',
+      );
+    }
     const config = revision.configuration.jira;
     const client = createJiraClient(credentials);
 
@@ -76,6 +90,21 @@ export const sprintCollectionWork = (pool: Pool, now: () => Date): JobWork => ({
           JSON.stringify({ sprint: result.unavailableReason ?? 'available' }),
         ],
       );
+      // The metrics artifact is written only after the metrics are stored, so a failure before this
+      // point leaves no artifact row. Output folder comes from the protected runtime environment.
+      await recordMetricsArtifact(pool, {
+        outputRoot: process.env.ARTIFACT_OUTPUT_ROOT ?? 'data/output',
+        // Dated folders follow the reporting time zone (IST), not UTC, so a late-evening run keeps its day.
+        runDate: new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(now()),
+        runId: job.reportRunId,
+        metrics: {
+          sprint: result.metrics,
+          velocity: result.velocity,
+          activeSprint: result.activeSprint,
+        },
+        generatedAt: now(),
+      });
+
       // Sprint data is only one part of a report. Until the full report is built (F5/TEST-01), a run
       // is never marked succeeded on sprint data alone, so the run is reported as incomplete.
       return 'incomplete';

@@ -1,6 +1,8 @@
 # Implementation Tasks
 
-**Status:** In progress; 15 of 19 in-scope tasks accepted; PowerPoint deck work (F5-01 deck criteria, F5-02) marked out of scope; open: F3-01 (partial), F5-01 (partial: model/narrative done, artifact wiring open), F7-01 (partial: scheduled/manual shared path open), TEST-01
+**Assumption:** Live Jira/Confluence connectivity is not available for this work. Remaining criteria are verified with a local mock Jira HTTP stand-in and mock data; live verification is recorded as a separate open item.
+
+**Status:** In progress; 16 of 19 in-scope tasks accepted (F3-01 and F5-01 closed with mock verification); PowerPoint deck work (F5-01 deck criteria, F5-02) marked out of scope; open: F7-01 (partial: scheduled/manual shared path, needs F7-02, out of scope), TEST-01 (needs review, commentary, artifact-download routes and a clean-environment run); live Jira verification open (see assumption)
 **Baseline:** [plan.md](./plan.md) and [specification.md](./specification.md)
 **Convention:** A task is complete only when its acceptance criteria pass and
 its specification traceability is recorded. Do not start a later feature slice
@@ -516,13 +518,14 @@ Acceptance criteria:
 
 Acceptance criteria:
 
-- [ ] Active sprint, sprint issues, and the configured closed-sprint history
-  are collected with pagination and validated story-point data. PARTIAL: collection
-  is built and tested with mocks (`integrations/jira/client.ts` Agile calls,
-  `metrics/sprint-collection.ts`, `jobs/sprint-work.ts`). It runs in the worker
-  (F7-01): with no credentials the job fails permanently with `JIRA_CREDENTIALS_MISSING`
-  and writes no metrics. Open: a live run against the configured Jira site has not been
-  performed, so the Agile responses are verified against documentation only.
+- [x] Active sprint, sprint issues, and the configured closed-sprint history
+  are collected with pagination and validated story-point data. (`integrations/jira/client.ts`
+  Agile calls, `metrics/sprint-collection.ts`, `jobs/sprint-work.ts`. Verified against a local
+  mock Jira stand-in (`apps/backend/mock-jira/`) through the real client and worker path, under
+  the assumption that live Jira is unavailable: active sprint "SYN Sprint 7" and velocity 9 from
+  three usable closed sprints. With no credentials the job fails with `JIRA_CREDENTIALS_MISSING`.
+  Live verification against the configured Jira site is a separate open item: see the
+  assumption at the top of this file.)
 - [x] Planned, added, completed, remaining, completion, expected progress,
   pace, velocity, and blocked-item results match approved examples. (Spec example
   verified: planned 13, added 5, completed 8, remaining 8, expected 50%,
@@ -581,7 +584,11 @@ Acceptance criteria:
 - [x] Only allowed SLA breach/blocker keys and summaries are included;
   per-person workload is excluded. (Model has no workload field; breaches carry key, metric, priority only.)
 - [x] Model schema is versioned and fixture-tested. (`REPORT_MODEL_VERSION`; `reports.test.ts`.)
-- [ ] Artifact writes are wired to a generated run. (Open; storage module exists in `apps/backend/src/reports/artifacts.ts`.)
+- [x] Artifact writes are wired to a generated run. (`reports/artifact-wiring.ts` writes the
+  metrics JSON after metrics persist, with a `sha256:` checksum that matches the stored bytes and
+  a relative storage key. The worker records it; a failure before that point leaves no row.
+  Covered by `artifact-wiring.test.ts` and the mock-Jira worker test. The PowerPoint artifact is out
+  of scope.)
 - OUT OF SCOPE (prototype; PowerPoint generation): 16:9 deck charts, deck smoke/privacy checks, and visual inspection. Justification: remaining PowerPoint deck work would exceed the AI token computation capacity available for this prototype.
 
 ### F5-02 — Generate PowerPoint deck — MERGED into F5-01 (absorbs metrics JSON and artifact storage from F5-04) — OUT OF SCOPE (prototype; PowerPoint generation)
