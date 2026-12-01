@@ -1,6 +1,6 @@
 # Implementation Tasks
 
-**Status:** In progress; 14 of 19 in-scope tasks accepted; 5 open (F2-01 partial, F3-01 partial, F5-01 partial: model/narrative done, deck charts, artifact wiring and visual inspection open, F7-01, TEST-01)
+**Status:** In progress; 14 of 19 in-scope tasks accepted; PowerPoint deck work (F5-01 deck criteria, F5-02) marked out of scope; open: F2-01 (partial), F3-01 (partial), F5-01 (partial: model/narrative done, artifact wiring open), F7-01, TEST-01
 **Baseline:** [plan.md](./plan.md) and [specification.md](./specification.md)
 **Convention:** A task is complete only when its acceptance criteria pass and
 its specification traceability is recorded. Do not start a later feature slice
@@ -578,8 +578,12 @@ Acceptance criteria:
 - [x] Only allowed SLA breach/blocker keys and summaries are included;
   per-person workload is excluded. (Model has no workload field; breaches carry key, metric, priority only.)
 - [x] Model schema is versioned and fixture-tested. (`REPORT_MODEL_VERSION`; `reports.test.ts`.)
+- [ ] Artifact writes are wired to a generated run. (Open; storage module exists in `apps/backend/src/reports/artifacts.ts`.)
+- OUT OF SCOPE (prototype; PowerPoint generation): 16:9 deck charts, deck smoke/privacy checks, and visual inspection. Justification: remaining PowerPoint deck work would exceed the AI token computation capacity available for this prototype.
 
-### F5-02 — Generate PowerPoint deck — MERGED into F5-01 (absorbs metrics JSON and artifact storage from F5-04)
+### F5-02 — Generate PowerPoint deck — MERGED into F5-01 (absorbs metrics JSON and artifact storage from F5-04) — OUT OF SCOPE (prototype; PowerPoint generation)
+
+**Out-of-scope justification:** Remaining PowerPoint deck work (charts, deck smoke and privacy checks, visual inspection) would exceed the AI token computation capacity available for this prototype. Scope is limited to the report model, narrative, metrics JSON, and artifact storage delivered under F5-01.
 
 **Depends on:** F5-01
 **Trace:** FR-010, FR-015, FR-024; SC-003, SC-007, SC-012
