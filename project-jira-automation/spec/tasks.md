@@ -2,7 +2,7 @@
 
 **Assumption:** Live Jira/Confluence connectivity is not available for this work. Remaining criteria are verified with a local mock Jira HTTP stand-in and mock data; live verification is recorded as a separate open item.
 
-**Status:** In progress; 16 of 19 in-scope tasks accepted (F3-01 and F5-01 closed with mock verification); PowerPoint deck work (F5-01 deck criteria, F5-02) marked out of scope; open: F7-01 (partial: scheduled/manual shared path, needs F7-02, out of scope), TEST-01 (partial: API flow verified; Compose stack run, period/provenance display, and scheduled path still open); live Jira verification open (see assumption)
+**Status:** In progress; 16 of 19 in-scope tasks accepted (F3-01 and F5-01 closed with mock verification); PowerPoint deck work (F5-01 deck criteria, F5-02) marked out of scope; open by scope decision: F7-01 (shared manual/scheduled path needs F7-02, out of scope) and TEST-01 (Compose run, period/provenance display, and scheduled path; see closure statements in each section); live Jira verification open (see assumption)
 **Baseline:** [plan.md](./plan.md) and [specification.md](./specification.md)
 **Convention:** A task is complete only when its acceptance criteria pass and
 its specification traceability is recorded. Do not start a later feature slice
@@ -708,6 +708,15 @@ Acceptance criteria:
 **Depends on:** F6-02, F1-02
 **Trace:** FR-014, FR-017, FR-022; SC-008, SC-010
 
+**Closure status: partial; remains open by scope decision.** Three of four criteria are verified.
+The open criterion (shared manual and scheduled path) cannot be closed within the prototype:
+
+- It requires a scheduled trigger, which is F7-02 (Task Scheduler launcher), out of scope.
+- The listed dependency F6-02 (workload) is out of scope. It is treated as not required for the
+  prototype, and that treatment is recorded in the F7-01 commit. It is not a satisfied dependency.
+- Without a scheduled trigger there is no second path to share behaviour with, so the criterion
+  has nothing to verify against. Closing it would require building F7-02, which is excluded.
+
 Acceptance criteria:
 
 - [x] Worker consumes durable queued jobs using leases/heartbeats and records
@@ -752,6 +761,19 @@ API/UI behavior, and persistence checks.
 FE-03, FE-04, F1-01, F1-02, F1-03, F2-01, F2-02, F2-03, F2-04, F2-05,
 F3-01, F4-01, F4-02, F5-01, F5-02, F5-03, F5-04, F5-05, F5-06, F6-01,
 F6-02, F7-01, F7-02
+
+**Closure status: partial; remains open by scope decision.** The mock API flow is verified
+(`runs/clean-flow.test.ts`). Three criteria cannot be closed within the prototype:
+
+- The Compose criterion needs a full stack run on a clean environment. Migrations and readiness are
+  verified against a clean database, but the Compose stack was not started. This is open work, not
+  a scope exclusion, and is the first item to close if a Compose run is approved.
+- The current/previous period and provenance criterion needs the API to expose periods and metric
+  provenance. The metrics endpoint still reports unavailable, so this remains open until live-data
+  values are verified.
+- The shared manual and scheduled path criterion depends on F7-02 (scheduler), which is out of scope.
+  The dependency list also names F4-01, F4-02, F6-01 and F6-02, all out of scope, so the full
+  integration flow named in this task cannot be run as written.
 **Trace:** FR-001–FR-024; SC-006, SC-009–SC-012
 
 Acceptance criteria:
