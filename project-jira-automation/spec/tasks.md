@@ -1,6 +1,6 @@
 # Implementation Tasks
 
-**Status:** In progress; 14 of 19 in-scope tasks accepted; 5 open (F2-01 partial, F3-01 partial, F5-01, F7-01, TEST-01)
+**Status:** In progress; 14 of 19 in-scope tasks accepted; 5 open (F2-01 partial, F3-01 partial, F5-01 partial: model/narrative done, deck charts, artifact wiring and visual inspection open, F7-01, TEST-01)
 **Baseline:** [plan.md](./plan.md) and [specification.md](./specification.md)
 **Convention:** A task is complete only when its acceptance criteria pass and
 its specification traceability is recorded. Do not start a later feature slice
@@ -570,14 +570,14 @@ Acceptance criteria:
 
 Acceptance criteria:
 
-- [ ] Report model contains all required deck/email sections, current/previous
+- [x] Report model contains all required deck/email sections, current/previous
   windows, Problem and Service Request counts, data availability, and
-  provenance.
-- [ ] Narrative is generated from metrics and manager commentary without
-  introducing unsupported facts.
-- [ ] Only allowed SLA breach/blocker keys and summaries are included;
-  per-person workload is excluded.
-- [ ] Model schema is versioned and fixture-tested.
+  provenance. (`apps/backend/src/reports/model.ts`; email sections out of scope.)
+- [x] Narrative is generated from metrics and manager commentary without
+  introducing unsupported facts. (`narrative.ts`; unavailable values are never shown as 0%.)
+- [x] Only allowed SLA breach/blocker keys and summaries are included;
+  per-person workload is excluded. (Model has no workload field; breaches carry key, metric, priority only.)
+- [x] Model schema is versioned and fixture-tested. (`REPORT_MODEL_VERSION`; `reports.test.ts`.)
 
 ### F5-02 — Generate PowerPoint deck — MERGED into F5-01 (absorbs metrics JSON and artifact storage from F5-04)
 
