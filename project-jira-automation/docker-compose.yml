@@ -29,6 +29,9 @@ services:
       DB_NAME: ${POSTGRES_DB:-jira_reporting}
       DB_USER: ${POSTGRES_USER:-jira_app}
       DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      ARTIFACT_OUTPUT_ROOT: /artifacts
+    volumes:
+      - report_artifacts:/artifacts:ro
     ports:
       - "127.0.0.1:3000:3000"
     depends_on:
@@ -63,6 +66,14 @@ services:
       DB_NAME: ${POSTGRES_DB:-jira_reporting}
       DB_USER: ${POSTGRES_USER:-jira_app}
       DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      ARTIFACT_OUTPUT_ROOT: /artifacts
+      # Mock report path is on only with the demo profile; live runs keep the default sprint path.
+      MOCK_REPORT: ${MOCK_REPORT:-0}
+      JIRA_SITE_URL: ${JIRA_SITE_URL:-https://example.atlassian.net}
+      JIRA_EMAIL: ${JIRA_EMAIL:-}
+      JIRA_API_TOKEN: ${JIRA_API_TOKEN:-}
+    volumes:
+      - report_artifacts:/artifacts
     depends_on:
       postgres:
         condition: service_healthy
@@ -102,8 +113,31 @@ services:
       retries: 12
       start_period: 10s
 
+  # Demo profile only: a synthetic Jira stand-in so the mock report path runs without credentials.
+  # Internal network only; never published to the host.
+  mock-jira:
+    profiles: ["demo"]
+    build:
+      context: .
+      dockerfile: apps/backend/mock-jira/Dockerfile
+    networks:
+      - backend_net
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:8081/rest/api/3/search').then((response) => process.exit(response.status === 401 ? 0 : 1)).catch(() => process.exit(1))"
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
 volumes:
   postgres_data:
+  report_artifacts:
 
 networks:
   frontend_net:

@@ -1,0 +1,16 @@
+# Demo override: synthetic data only. Use with the base file and the demo profile:
+#   docker compose -f docker-compose.yml -f docker-compose.demo.yml --profile demo up -d --build
+# It points the worker at the internal mock Jira site, enables the mock report path, and shares the
+# artifact volume with the backend so downloads work. Nothing here contacts a live Jira site.
+
+services:
+  worker:
+    environment:
+      MOCK_REPORT: "1"
+      JIRA_SITE_URL: http://mock-jira:8081
+      JIRA_EMAIL: svc@example.test
+      JIRA_API_TOKEN: MOCK-TOKEN
+    depends_on:
+      mock-jira:
+        condition: service_healthy
+

@@ -58,8 +58,11 @@ export const createMockJira = () =>
 
 // Runs as a standalone process when started directly.
 if (import.meta.url === `file://${process.argv[1].replace(/\\/g, '/')}`) {
+  // Inside the demo container the site must be reachable from the worker, so the bind address is
+  // configurable. Locally it defaults to loopback; the container sets all interfaces and publishes nothing.
   const port = Number(process.env.MOCK_JIRA_PORT ?? '8081');
-  createMockJira().listen(port, '127.0.0.1', () => {
-    console.info(`Mock Jira listening on 127.0.0.1:${String(port)}`);
+  const host = process.env.MOCK_JIRA_HOST ?? '127.0.0.1';
+  createMockJira().listen(port, host, () => {
+    console.info(`Mock Jira listening on ${host}:${String(port)}`);
   });
 }

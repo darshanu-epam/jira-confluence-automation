@@ -34,6 +34,11 @@ COPY --from=build /workspace/apps/worker/dist ./apps/worker/dist
 COPY --from=build /workspace/packages/shared/package.json ./packages/shared/package.json
 COPY --from=build /workspace/packages/shared/dist ./packages/shared/dist
 
+# Artifact output folder: owned by the runtime user so the metrics artifact can be written. Named
+# volumes copy this ownership when first created.
+RUN mkdir -p /artifacts && chown node:node /artifacts
+VOLUME ["/artifacts"]
+
 USER node
 EXPOSE 3001
 CMD ["node", "apps/worker/dist/worker/src/cli.js"]
