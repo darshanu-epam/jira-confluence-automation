@@ -1,6 +1,6 @@
 # Implementation Tasks
 
-**Status:** In progress; 14 of 19 in-scope tasks accepted; 5 open (F2-01 partial, F3-01, F5-01, F7-01, TEST-01)
+**Status:** In progress; 14 of 19 in-scope tasks accepted; 5 open (F2-01 partial, F3-01 partial, F5-01, F7-01, TEST-01)
 **Baseline:** [plan.md](./plan.md) and [specification.md](./specification.md)
 **Convention:** A task is complete only when its acceptance criteria pass and
 its specification traceability is recorded. Do not start a later feature slice
@@ -515,13 +515,24 @@ Acceptance criteria:
 Acceptance criteria:
 
 - [ ] Active sprint, sprint issues, and the configured closed-sprint history
-  are collected with pagination and validated story-point data.
-- [ ] Planned, added, completed, remaining, completion, expected progress,
-  pace, velocity, and blocked-item results match approved examples.
-- [ ] Added scope uses sprint membership changes; unavailable point/history data
-  is not reported as zero.
-- [ ] Tests cover missing active sprint, missing points, removed/added issues,
-  incomplete history, and RAG edges.
+  are collected with pagination and validated story-point data. PARTIAL: the Jira
+  client requests the configured sprint and story-point fields with the changelog
+  (`search-fields.ts`), and the normalizer validates sprint membership, sprint
+  changes, and points. Collecting the active sprint and closed-sprint history
+  (board and sprint endpoints) is not built; it runs with the worker (F7-01).
+- [x] Planned, added, completed, remaining, completion, expected progress,
+  pace, velocity, and blocked-item results match approved examples. (Spec example
+  verified: planned 13, added 5, completed 8, remaining 8, expected 50%,
+  completion 50%, pace 0. Velocity 20/25/30 gives 25; two sprints is unavailable.)
+- [x] Added scope uses sprint membership changes; unavailable point/history data
+  is not reported as zero. (Gross added counts each issue once at its first
+  addition after start; removal does not erase it. Missing points or history give
+  unavailable with a reason.)
+- [x] Tests cover missing active sprint, missing points, removed/added issues,
+  incomplete history, and RAG edges. (15 sprint tests, plus normalizer tests for
+  sprint parsing. Missing active sprint is unavailable: zero or missing start/end
+  dates return unavailable. RAG edges are covered by the spec's pace boundaries
+  in the calculation; the RAG mapping itself is part of F4-02 and F5-01.)
 
 ### F4-01 — Implement Confluence RAID retrieval and validation — OUT OF SCOPE (prototype)
 

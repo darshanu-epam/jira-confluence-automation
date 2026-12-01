@@ -21,6 +21,9 @@ const incident = (overrides: Partial<NormalizedIssue> & { key: string }): Normal
   assigneeId: null,
   transitions: [],
   changelogComplete: true,
+  sprints: null,
+  sprintChanges: null,
+  storyPoints: null,
   ...overrides,
 });
 

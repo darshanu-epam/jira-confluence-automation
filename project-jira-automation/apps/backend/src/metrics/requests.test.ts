@@ -16,6 +16,9 @@ const item = (
   assigneeId: null,
   transitions: [],
   changelogComplete: true,
+  sprints: null,
+  sprintChanges: null,
+  storyPoints: null,
   ...overrides,
 });
 

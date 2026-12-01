@@ -40,6 +40,36 @@ const rawIssueSchema = z.object({
 
 export type RawIssue = z.infer<typeof rawIssueSchema>;
 
+// A sprint field value as Jira returns it: an array of sprint objects with a numeric ID and state.
+const sprintSchema = z.object({
+  id: z.number().int(),
+  name: z.string().min(1),
+  state: z.enum(['future', 'active', 'closed']),
+});
+
+export interface SprintRecord {
+  id: number;
+  name: string;
+  state: 'future' | 'active' | 'closed';
+}
+
+// Sprint membership changes come from the changelog's "Sprint" field history.
+export interface SprintChange {
+  at: string;
+  addedSprintIds: number[];
+  removedSprintIds: number[];
+}
+
+export const parseSprintField = (value: unknown): SprintRecord[] | null => {
+  if (value === null || value === undefined) return [];
+  const parsed = z.array(sprintSchema).safeParse(value);
+  return parsed.success ? parsed.data : null;
+};
+
+// Story points are a number when present. A missing or non-numeric value is null, never zero.
+export const parseStoryPoints = (value: unknown): number | null =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
+
 export type NormalizedPriority = 'P1' | 'P2' | 'P3' | 'P4' | 'unmapped';
 export type NormalizedStatusGroup =
   | 'todo'
@@ -74,6 +104,17 @@ export interface NormalizedIssue {
   transitions: StatusTransition[];
   // False when the changelog was truncated by Jira, so transition-based metrics are incomplete.
   changelogComplete: boolean;
+  // Current sprint membership, or null when the sprint field could not be read.
+  sprints: SprintRecord[] | null;
+  // Sprint membership changes from the changelog, or null when history is incomplete.
+  sprintChanges: SprintChange[] | null;
+  // Story points, or null when the configured field is missing or non-numeric.
+  storyPoints: number | null;
+}
+
+export interface SprintFieldIds {
+  sprint: string;
+  storyPoints: string;
 }
 
 export interface NormalizationWarning {
@@ -127,9 +168,59 @@ const changelogIsComplete = (raw: RawIssue): boolean => {
   return raw.changelog.histories.length >= raw.changelog.total;
 };
 
+// Custom fields are read by configured ID from the raw issue's `fields` object.
+const customField = (payload: unknown, fieldId: string): unknown => {
+  const fields = (payload as { fields?: Record<string, unknown> }).fields;
+  return fields ? fields[fieldId] : undefined;
+};
+
+// Sprint changes are the changelog entries for the sprint field, each listing sprint IDs added and
+// removed. Returns null when any history entry cannot be read, so the caller reports it unavailable.
+const sprintChangesOf = (
+  payload: Record<string, unknown>,
+  sprintField: string,
+): SprintChange[] | null => {
+  const changelog = payload.changelog as { histories?: unknown } | undefined;
+  if (!changelog || !Array.isArray(changelog.histories)) return null;
+  const changes: SprintChange[] = [];
+  for (const history of changelog.histories) {
+    const entry = history as { created?: unknown; items?: unknown };
+    if (typeof entry.created !== 'string' || !Array.isArray(entry.items)) return null;
+    for (const item of entry.items as {
+      field?: unknown;
+      fromString?: unknown;
+      toString?: unknown;
+    }[]) {
+      if (item.field !== sprintField) continue;
+      const before = parseSprintIds(item.fromString);
+      const after = parseSprintIds(item.toString);
+      if (before === null || after === null) return null;
+      changes.push({
+        at: entry.created,
+        addedSprintIds: after.filter((id) => !before.includes(id)),
+        removedSprintIds: before.filter((id) => !after.includes(id)),
+      });
+    }
+  }
+  return changes;
+};
+
+// Changelog sprint values are comma-separated IDs (or names); only numeric IDs are usable.
+const parseSprintIds = (value: unknown): number[] | null => {
+  if (value === null || value === undefined || value === '') return [];
+  if (typeof value !== 'string') return null;
+  const ids = value
+    .split(',')
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0);
+  const numbers = ids.map((id) => Number(id));
+  return numbers.every((id) => Number.isInteger(id)) ? numbers : null;
+};
+
 export const normalizeIssues = (
   payloads: readonly unknown[],
   mappings: Mappings,
+  fieldIds?: SprintFieldIds,
 ): NormalizationResult => {
   const issues: NormalizedIssue[] = [];
   const warnings: NormalizationWarning[] = [];
@@ -183,6 +274,11 @@ export const normalizeIssues = (
       assigneeId: raw.fields.assignee?.accountId ?? null,
       transitions: transitionsOf(raw),
       changelogComplete: complete,
+      sprints: fieldIds ? parseSprintField(customField(payload, fieldIds.sprint)) : null,
+      sprintChanges: fieldIds
+        ? sprintChangesOf(payload as Record<string, unknown>, fieldIds.sprint)
+        : null,
+      storyPoints: fieldIds ? parseStoryPoints(customField(payload, fieldIds.storyPoints)) : null,
     });
   });
 
