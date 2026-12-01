@@ -1,6 +1,6 @@
 # Implementation Tasks
 
-**Status:** In progress; 13 of 19 in-scope tasks accepted; 6 open (F2-01, F2-02, F3-01, F5-01, F7-01, TEST-01)
+**Status:** In progress; 13 of 19 in-scope tasks accepted; 6 open (F2-01 partial, F2-02, F3-01, F5-01, F7-01, TEST-01)
 **Baseline:** [plan.md](./plan.md) and [specification.md](./specification.md)
 **Convention:** A task is complete only when its acceptance criteria pass and
 its specification traceability is recorded. Do not start a later feature slice
@@ -411,16 +411,27 @@ F5-05's absorbed criteria.
 
 Acceptance criteria:
 
-- [ ] Jira collection uses explicit field selection, pagination, bounded
+- [x] Jira collection uses explicit field selection, pagination, bounded
   timeouts, and bounded retry/backoff for transient errors/rate limits.
+  (`integrations/jira/client.ts`: explicit `fields`, `startAt` paging, 5s connect
+  and 30s response timeouts, 3 attempts for 429/5xx/network with jittered backoff,
+  `Retry-After` capped at 30s. 401/403/malformed responses are never retried.)
 - [ ] External payloads are validated and normalized into typed issue,
-  transition, sprint, and assignee records.
-- [ ] Production marker, priority, status, issue-type, and story-point mappings
-  are loaded from database configuration.
-- [ ] Unknown or missing required mappings produce safe warnings or errors,
-  never fabricated metric values.
-- [ ] Sanitized fixtures cover pagination, rate limits, missing fields, and
-  incomplete changelogs without live credentials.
+  transition, sprint, and assignee records. PARTIAL: issue, status transition,
+  and assignee records are normalized and validated. Sprint records are not yet
+  normalized because the client does not request sprint data; that belongs to F3-01.
+- [x] Production marker, priority, status, issue-type, and story-point mappings
+  are loaded from database configuration. (Issue-type groups, priority map, and
+  status map are required configuration fields. The story-point field ID was
+  already required. The production marker is stored but is not yet applied to a
+  metric; that belongs to F2-02.)
+- [x] Unknown or missing required mappings produce safe warnings or errors,
+  never fabricated metric values. (Unmapped priority, status, issue type, and
+  missing priority are `unmapped` with a warning. Incomplete changelogs are flagged.
+  Malformed payloads are rejected by field path only.)
+- [x] Sanitized fixtures cover pagination, rate limits, missing fields, and
+  incomplete changelogs without live credentials. (16 synthetic tests; no live
+  credentials are used.)
 
 ### F2-02 — Implement incident, SLA, Problem/Service Request metrics, and metrics API (absorbs F2-03, F2-04, F2-05)
 

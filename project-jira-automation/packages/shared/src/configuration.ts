@@ -26,6 +26,18 @@ export const applicationConfigurationSchema = z
         assignee: nonEmpty,
         sprint: nonEmpty,
       }),
+      // Issue types are grouped by the reporting category they belong to.
+      issueTypes: z.strictObject({
+        incident: z.array(nonEmpty).min(1).max(20),
+        problem: z.array(nonEmpty).min(1).max(20),
+        serviceRequest: z.array(nonEmpty).min(1).max(20),
+        bug: z.array(nonEmpty).max(20),
+        plannedWork: z.array(nonEmpty).max(20),
+      }),
+      // Each Jira priority name maps to a normalized priority. Unlisted names stay unmapped.
+      priorityMap: z.record(nonEmpty, z.enum(['P1', 'P2', 'P3', 'P4'])),
+      // Each Jira status name maps to a normalized status group.
+      statusMap: z.record(nonEmpty, z.enum(['todo', 'inProgress', 'waiting', 'blocked', 'done'])),
     }),
     reporting: z.strictObject({
       timeZone: z.literal('Asia/Kolkata'),

@@ -1,4 +1,4 @@
-import { fileURLToPath } from 'node:url';
+﻿import { fileURLToPath } from 'node:url';
 import { Pool } from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -30,6 +30,15 @@ const configuration = applicationConfigurationSchema.parse({
       assignee: 'assignee',
       sprint: 'customfield_2',
     },
+    issueTypes: {
+      incident: ['Incident'],
+      problem: ['Problem'],
+      serviceRequest: ['Service Request'],
+      bug: ['Bug'],
+      plannedWork: ['Story'],
+    },
+    priorityMap: { Highest: 'P1', High: 'P2', Medium: 'P3', Low: 'P4' },
+    statusMap: { 'To Do': 'todo', 'In Progress': 'inProgress', Done: 'done' },
   },
   reporting: {
     timeZone: 'Asia/Kolkata',

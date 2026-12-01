@@ -1,4 +1,4 @@
-import { Pool } from 'pg';
+﻿import { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { applicationConfigurationSchema } from '@jira-confluence-automation/shared';
 import {
@@ -28,6 +28,15 @@ const sample = applicationConfigurationSchema.parse({
       assignee: 'assignee',
       sprint: 'customfield_2',
     },
+    issueTypes: {
+      incident: ['Incident'],
+      problem: ['Problem'],
+      serviceRequest: ['Service Request'],
+      bug: ['Bug'],
+      plannedWork: ['Story'],
+    },
+    priorityMap: { Highest: 'P1', High: 'P2', Medium: 'P3', Low: 'P4' },
+    statusMap: { 'To Do': 'todo', 'In Progress': 'inProgress', Done: 'done' },
   },
   reporting: {
     timeZone: 'Asia/Kolkata',

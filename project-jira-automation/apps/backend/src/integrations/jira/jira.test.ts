@@ -1,0 +1,229 @@
+import { describe, expect, it, vi } from 'vitest';
+import { JiraError, MAX_ATTEMPTS, createJiraClient } from './client.js';
+import { jsonPage, completeChangelog, mappings, syntheticIssue } from './fixtures.js';
+import { normalizeIssues } from './normalize.js';
+
+const baseOptions = {
+  siteUrl: 'https://example.atlassian.net',
+  email: 'svc@example.test',
+  apiToken: 'TOKEN-NOT-REAL',
+};
+const noSleep = async () => {};
+const search = { jql: 'project = SYN', fields: ['issuetype', 'priority', 'status', 'created'] };
+
+describe('Jira client: pagination and field selection', () => {
+  it('collects every page with explicit fields and startAt offsets', async () => {
+    const urls: string[] = [];
+    const pages = [[syntheticIssue('SYN-1'), syntheticIssue('SYN-2')], [syntheticIssue('SYN-3')]];
+    const fetchImpl = vi.fn(async (input: string | URL | Request) => {
+      urls.push(String(input));
+      const startAt = Number(new URL(String(input)).searchParams.get('startAt'));
+      return startAt === 0 ? jsonPage(pages[0] ?? [], 3, 0) : jsonPage(pages[1] ?? [], 3, 2);
+    });
+    const client = createJiraClient({ ...baseOptions, fetchImpl, sleep: noSleep, random: () => 0 });
+
+    const issues = await client.searchAll({ ...search, maxResults: 2 });
+
+    expect(issues).toHaveLength(3);
+    expect(urls[0]).toContain('fields=issuetype%2Cpriority%2Cstatus%2Ccreated');
+    expect(urls[1]).toContain('startAt=2');
+  });
+
+  it('stops when a page is empty even if the total says more remain', async () => {
+    const fetchImpl = vi.fn(async () => jsonPage([], 10, 0));
+    const client = createJiraClient({ ...baseOptions, fetchImpl, sleep: noSleep });
+    await expect(client.searchAll(search)).resolves.toEqual([]);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends credentials only in the Authorization header, never in the URL', async () => {
+    const fetchImpl = vi.fn(async () => jsonPage([], 0, 0));
+    const client = createJiraClient({ ...baseOptions, fetchImpl, sleep: noSleep });
+    await client.searchAll(search);
+    const firstCall = fetchImpl.mock.calls[0];
+    expect(firstCall).toBeDefined();
+    const [url, init] = firstCall as unknown as [string, RequestInit];
+    expect(String(url)).not.toContain('TOKEN-NOT-REAL');
+    expect(init.headers).toMatchObject({
+      Authorization: expect.stringMatching(/^Basic /),
+    });
+  });
+});
+
+describe('Jira client: retries and failures', () => {
+  it('retries a rate-limited page, honours Retry-After, and then succeeds', async () => {
+    const sleeps: number[] = [];
+    let calls = 0;
+    const fetchImpl = vi.fn(async () => {
+      calls += 1;
+      if (calls === 1) {
+        return new Response('slow down', { status: 429, headers: { 'retry-after': '3' } });
+      }
+      return jsonPage([syntheticIssue('SYN-1')], 1, 0);
+    });
+    const client = createJiraClient({
+      ...baseOptions,
+      fetchImpl,
+      sleep: async (ms) => {
+        sleeps.push(ms);
+      },
+    });
+    const issues = await client.searchAll(search);
+    expect(issues).toHaveLength(1);
+    expect(sleeps).toEqual([3000]);
+  });
+
+  it('caps Retry-After at 30 seconds', async () => {
+    const sleeps: number[] = [];
+    let calls = 0;
+    const fetchImpl = vi.fn(async () => {
+      calls += 1;
+      return calls === 1
+        ? new Response('', { status: 429, headers: { 'retry-after': '600' } })
+        : jsonPage([], 0, 0);
+    });
+    const client = createJiraClient({
+      ...baseOptions,
+      fetchImpl,
+      sleep: async (ms) => {
+        sleeps.push(ms);
+      },
+    });
+    await client.searchAll(search);
+    expect(sleeps).toEqual([30000]);
+  });
+
+  it('gives up after the bounded number of attempts on persistent 5xx', async () => {
+    const fetchImpl = vi.fn(async () => new Response('', { status: 503 }));
+    const client = createJiraClient({ ...baseOptions, fetchImpl, sleep: noSleep, random: () => 0 });
+    const error = await client.searchAll(search).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(JiraError);
+    expect(error).toMatchObject({ kind: 'upstream', attempts: MAX_ATTEMPTS });
+    expect(fetchImpl).toHaveBeenCalledTimes(MAX_ATTEMPTS);
+  });
+
+  it('never retries authentication failures', async () => {
+    const fetchImpl = vi.fn(async () => new Response('', { status: 401 }));
+    const client = createJiraClient({ ...baseOptions, fetchImpl, sleep: noSleep });
+    await expect(client.searchAll(search)).rejects.toMatchObject({
+      kind: 'authentication',
+      attempts: 1,
+    });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it('never retries permission or malformed-response failures', async () => {
+    const forbidden = vi.fn(async () => new Response('', { status: 403 }));
+    await expect(
+      createJiraClient({ ...baseOptions, fetchImpl: forbidden, sleep: noSleep }).searchAll(search),
+    ).rejects.toMatchObject({ kind: 'permission', attempts: 1 });
+
+    const malformed = vi.fn(async () => new Response('{"unexpected":true}', { status: 200 }));
+    await expect(
+      createJiraClient({ ...baseOptions, fetchImpl: malformed, sleep: noSleep }).searchAll(search),
+    ).rejects.toMatchObject({ kind: 'validation', attempts: 1 });
+    expect(malformed).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports a response timeout as a timeout, not as success', async () => {
+    const fetchImpl = vi.fn(
+      (_input: string | URL | Request, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () =>
+            reject(new DOMException('aborted', 'AbortError')),
+          );
+        }),
+    );
+    const client = createJiraClient({
+      ...baseOptions,
+      fetchImpl,
+      sleep: noSleep,
+      responseTimeoutMs: 5,
+    });
+    await expect(client.searchAll(search)).rejects.toMatchObject({ kind: 'timeout' });
+  });
+});
+
+describe('Jira normalization', () => {
+  it('maps priority, status, and issue type through configured mappings', () => {
+    const result = normalizeIssues(
+      [syntheticIssue('SYN-1', { priority: 'Highest', status: 'Done', issuetype: 'Problem' })],
+      mappings,
+    );
+    expect(result.issues[0]).toMatchObject({
+      key: 'SYN-1',
+      priority: 'P1',
+      statusGroup: 'done',
+      category: 'problem',
+    });
+    // No changelog was requested, so transition data is incomplete. That is reported, not hidden.
+    expect(result.warnings).toEqual([
+      { issueKey: 'SYN-1', code: 'incomplete_changelog', value: null },
+    ]);
+  });
+
+  it('marks an unmapped priority as unmapped rather than defaulting to P3', () => {
+    const result = normalizeIssues([syntheticIssue('SYN-2', { priority: 'Blocker' })], mappings);
+    expect(result.issues[0]?.priority).toBe('unmapped');
+    expect(result.warnings).toContainEqual({
+      issueKey: 'SYN-2',
+      code: 'unmapped_priority',
+      value: 'Blocker',
+    });
+  });
+
+  it('records a missing priority as unmapped with a warning', () => {
+    const result = normalizeIssues([syntheticIssue('SYN-3', { priority: null })], mappings);
+    expect(result.issues[0]?.priority).toBe('unmapped');
+    expect(result.warnings).toContainEqual({
+      issueKey: 'SYN-3',
+      code: 'unmapped_priority',
+      value: null,
+    });
+  });
+
+  it('flags an unknown status and an unknown issue type', () => {
+    const result = normalizeIssues(
+      [syntheticIssue('SYN-4', { status: 'Waiting on Vendor', issuetype: 'Epic' })],
+      mappings,
+    );
+    expect(result.issues[0]).toMatchObject({ statusGroup: 'unmapped', category: 'other' });
+    expect(result.warnings.map((warning) => warning.code)).toEqual(
+      expect.arrayContaining(['unmapped_status', 'unmapped_issue_type']),
+    );
+  });
+
+  it('marks an incomplete changelog so transition metrics can be unavailable', () => {
+    const truncated = { total: 5, histories: completeChangelog.histories };
+    const result = normalizeIssues([syntheticIssue('SYN-5', { changelog: truncated })], mappings);
+    expect(result.issues[0]?.changelogComplete).toBe(false);
+    expect(result.warnings).toContainEqual({
+      issueKey: 'SYN-5',
+      code: 'incomplete_changelog',
+      value: null,
+    });
+  });
+
+  it('extracts status transitions from a complete changelog', () => {
+    const result = normalizeIssues(
+      [syntheticIssue('SYN-6', { changelog: completeChangelog })],
+      mappings,
+    );
+    expect(result.issues[0]?.transitions).toEqual([
+      { at: '2026-11-23T10:00:00+05:30', from: 'To Do', to: 'In Progress' },
+    ]);
+    expect(result.issues[0]?.changelogComplete).toBe(true);
+  });
+
+  it('rejects a payload with a missing required field and names only the field path', () => {
+    const broken = {
+      key: 'SYN-7',
+      fields: { issuetype: { name: 'Incident' }, status: { name: 'To Do' } },
+    };
+    const result = normalizeIssues([broken], mappings);
+    expect(result.issues).toEqual([]);
+    expect(result.rejected).toHaveLength(1);
+    expect(result.rejected[0]?.reason).toContain('fields.created');
+    expect(JSON.stringify(result.rejected)).not.toContain('SYN-7');
+  });
+});

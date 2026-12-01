@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+﻿import { describe, expect, it } from 'vitest';
 import { applicationConfigurationSchema } from './configuration.js';
 
 const validConfiguration = {
@@ -16,6 +16,15 @@ const validConfiguration = {
       assignee: 'assignee',
       sprint: 'customfield_2',
     },
+    issueTypes: {
+      incident: ['Incident'],
+      problem: ['Problem'],
+      serviceRequest: ['Service Request'],
+      bug: ['Bug'],
+      plannedWork: ['Story'],
+    },
+    priorityMap: { Highest: 'P1', High: 'P2', Medium: 'P3', Low: 'P4' },
+    statusMap: { 'To Do': 'todo', 'In Progress': 'inProgress', Done: 'done' },
   },
   reporting: {
     timeZone: 'Asia/Kolkata',
