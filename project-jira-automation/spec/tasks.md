@@ -517,11 +517,12 @@ Acceptance criteria:
 Acceptance criteria:
 
 - [ ] Active sprint, sprint issues, and the configured closed-sprint history
-  are collected with pagination and validated story-point data. PARTIAL: the Jira
-  client requests the configured sprint and story-point fields with the changelog
-  (`search-fields.ts`), and the normalizer validates sprint membership, sprint
-  changes, and points. Collecting the active sprint and closed-sprint history
-  (board and sprint endpoints) is not built; it runs with the worker (F7-01).
+  are collected with pagination and validated story-point data. PARTIAL: collection
+  is built and tested with mocks (`integrations/jira/client.ts` Agile calls,
+  `metrics/sprint-collection.ts`, `jobs/sprint-work.ts`). It runs in the worker
+  (F7-01): with no credentials the job fails permanently with `JIRA_CREDENTIALS_MISSING`
+  and writes no metrics. Open: a live run against the configured Jira site has not been
+  performed, so the Agile responses are verified against documentation only.
 - [x] Planned, added, completed, remaining, completion, expected progress,
   pace, velocity, and blocked-item results match approved examples. (Spec example
   verified: planned 13, added 5, completed 8, remaining 8, expected 50%,

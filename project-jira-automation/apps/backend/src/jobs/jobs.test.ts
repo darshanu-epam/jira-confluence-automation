@@ -18,6 +18,7 @@ import {
   recoverExpiredLeases,
 } from './queue.js';
 import { JobFailureError, processOnce } from './processor.js';
+import { sprintCollectionWork } from './sprint-work.js';
 
 describe('retry policy', () => {
   it('classifies transient Jira faults as retryable and everything else as permanent', () => {
@@ -186,6 +187,32 @@ describeWithDatabase('durable job queue (PostgreSQL)', () => {
     );
     const run = await pool.query('SELECT status FROM report_runs WHERE id = $1', [runId]);
     expect(run.rows[0]?.status).toBe('failed');
+  });
+
+  it('fails the sprint step permanently and stores no metrics when Jira credentials are missing', async () => {
+    const { runId } = await seedJob();
+    const previous = { ...process.env };
+    delete process.env.JIRA_SITE_URL;
+    delete process.env.JIRA_EMAIL;
+    delete process.env.JIRA_API_TOKEN;
+    try {
+      const outcome = await processOnce({
+        pool,
+        workerId: 'worker-a',
+        now: () => now,
+        work: sprintCollectionWork(pool, () => now),
+      });
+      expect(outcome).toBe('failed');
+      const metrics = await pool.query(
+        'SELECT count(*)::int AS n FROM report_metrics WHERE report_run_id = $1',
+        [runId],
+      );
+      expect(metrics.rows[0]?.n).toBe(0);
+      const job = await pool.query('SELECT last_failure_code FROM durable_jobs');
+      expect(job.rows[0]?.last_failure_code).toBe('JIRA_CREDENTIALS_MISSING');
+    } finally {
+      process.env = previous;
+    }
   });
 
   it('marks the run failed immediately on a permanent failure', async () => {

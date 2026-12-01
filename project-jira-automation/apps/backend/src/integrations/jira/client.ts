@@ -186,5 +186,112 @@ export const createJiraClient = (options: JiraClientOptions) => {
     }
   };
 
-  return { searchAll, searchPage };
+  // Agile list responses use isLast and values, and total is not always present, so paging follows
+  // isLast and stops on an empty page rather than trusting a total.
+  const agileGet = (path: string, params: Record<string, string>): Promise<unknown> => {
+    const query = new URLSearchParams(params).toString();
+    const url = `${options.siteUrl.replace(/\/$/, '')}${path}${query ? `?${query}` : ''}`;
+    return withRetry(() => attemptAgile(url));
+  };
+
+  const attemptAgile = async (url: string): Promise<unknown> => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), responseTimeoutMs);
+    let response: Response;
+    try {
+      response = await fetchImpl(url, {
+        method: 'GET',
+        headers: { Accept: 'application/json', Authorization: authorization },
+        signal: controller.signal,
+      });
+    } catch (error) {
+      const aborted = error instanceof DOMException && error.name === 'AbortError';
+      throw new JiraError(
+        aborted ? 'timeout' : 'network',
+        null,
+        0,
+        aborted ? 'Jira did not respond in time' : 'Jira is unreachable',
+      );
+    } finally {
+      clearTimeout(timer);
+    }
+    if (!response.ok) {
+      const retryAfter = parseRetryAfter(response.headers.get('retry-after'));
+      throw Object.assign(
+        new JiraError(
+          classify(response.status),
+          response.status,
+          0,
+          `Jira returned HTTP ${String(response.status)}`,
+        ),
+        { retryAfter },
+      );
+    }
+    const body: unknown = await response.json().catch(() => null);
+    if (!body || typeof body !== 'object') {
+      throw new JiraError(
+        'validation',
+        response.status,
+        0,
+        'Jira returned an unexpected response shape',
+      );
+    }
+    return body;
+  };
+
+  // Lists sprints of a board in one state, newest first, up to limit. Pages follow isLast.
+  const listBoardSprints = async (
+    boardId: number,
+    state: 'active' | 'closed',
+    limit: number,
+  ): Promise<unknown[]> => {
+    const collected: unknown[] = [];
+    let startAt = 0;
+    for (;;) {
+      const body = (await agileGet(`/rest/agile/1.0/board/${String(boardId)}/sprint`, {
+        state,
+        startAt: String(startAt),
+        maxResults: String(Math.min(50, limit)),
+      })) as { values?: unknown; isLast?: unknown };
+      if (!Array.isArray(body.values)) {
+        throw new JiraError('validation', null, 0, 'Jira returned an unexpected sprint list shape');
+      }
+      collected.push(...body.values);
+      if (body.isLast === true || body.values.length === 0 || collected.length >= limit) {
+        return collected.slice(0, limit);
+      }
+      startAt += body.values.length;
+    }
+  };
+
+  // Collects every issue in a sprint. Stops on an empty page; total is used only as an upper bound
+  // when present, so a missing or wrong total cannot make collection run forever.
+  const sprintIssues = async (boardId: number, sprintId: number): Promise<unknown[]> => {
+    const collected: unknown[] = [];
+    let startAt = 0;
+    for (;;) {
+      const body = (await agileGet(
+        `/rest/agile/1.0/board/${String(boardId)}/sprint/${String(sprintId)}/issue`,
+        { startAt: String(startAt), maxResults: '50' },
+      )) as { issues?: unknown; total?: unknown };
+      if (!Array.isArray(body.issues)) {
+        throw new JiraError(
+          'validation',
+          null,
+          0,
+          'Jira returned an unexpected sprint issue shape',
+        );
+      }
+      collected.push(...body.issues);
+      if (
+        body.issues.length === 0 ||
+        (typeof body.total === 'number' && collected.length >= body.total)
+      ) {
+        return collected;
+      }
+      startAt += body.issues.length;
+    }
+  };
+
+  return { searchAll, searchPage, listBoardSprints, sprintIssues };
 };

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { JiraError, MAX_ATTEMPTS, createJiraClient } from './client.js';
 import { jsonPage, completeChangelog, mappings, syntheticIssue } from './fixtures.js';
 import { normalizeIssues } from './normalize.js';
+import { JiraCredentialsError, readJiraCredentials } from './credentials.js';
 
 const baseOptions = {
   siteUrl: 'https://example.atlassian.net',
@@ -225,6 +226,124 @@ describe('Jira normalization', () => {
     expect(result.rejected).toHaveLength(1);
     expect(result.rejected[0]?.reason).toContain('fields.created');
     expect(JSON.stringify(result.rejected)).not.toContain('SYN-7');
+  });
+});
+
+describe('Jira credentials from the environment', () => {
+  it('names only the missing variables and never echoes a value', () => {
+    const error = (() => {
+      try {
+        readJiraCredentials({
+          JIRA_SITE_URL: 'https://example.atlassian.net',
+          JIRA_API_TOKEN: 'SECRET-VALUE-XYZ',
+        });
+        return null;
+      } catch (caught) {
+        return caught;
+      }
+    })();
+    expect(error).toBeInstanceOf(JiraCredentialsError);
+    expect((error as JiraCredentialsError).missing).toEqual(['JIRA_EMAIL']);
+    expect(String((error as Error).message)).not.toContain('SECRET-VALUE-XYZ');
+  });
+
+  it('returns trimmed credentials when all three are set', () => {
+    expect(
+      readJiraCredentials({
+        JIRA_SITE_URL: ' https://example.atlassian.net ',
+        JIRA_EMAIL: 'svc@example.test',
+        JIRA_API_TOKEN: 'TOKEN-NOT-REAL',
+      }),
+    ).toEqual({
+      siteUrl: 'https://example.atlassian.net',
+      email: 'svc@example.test',
+      apiToken: 'TOKEN-NOT-REAL',
+    });
+  });
+});
+
+const agileJson = (body: unknown, status = 200): Response =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+
+describe('Jira client: Agile sprint collection', () => {
+  const boardId = 101;
+
+  it('lists active sprints with the state filter and returns an empty list when none is active', async () => {
+    const urls: string[] = [];
+    const fetchImpl = vi.fn(async (input: string | URL | Request) => {
+      urls.push(String(input));
+      return agileJson({ startAt: 0, maxResults: 50, isLast: true, values: [] });
+    });
+    const client = createJiraClient({ ...baseOptions, fetchImpl, sleep: noSleep });
+
+    const active = await client.listBoardSprints(boardId, 'active', 3);
+
+    expect(active).toEqual([]);
+    expect(urls[0]).toContain(`/rest/agile/1.0/board/${String(boardId)}/sprint`);
+    expect(urls[0]).toContain('state=active');
+  });
+
+  it('pages sprint lists by isLast when total is absent and respects the closed-sprint limit', async () => {
+    const pages = [
+      {
+        startAt: 0,
+        maxResults: 2,
+        isLast: false,
+        values: [
+          { id: 1, name: 'S1', state: 'closed' },
+          { id: 2, name: 'S2', state: 'closed' },
+        ],
+      },
+      {
+        startAt: 2,
+        maxResults: 2,
+        isLast: false,
+        values: [
+          { id: 3, name: 'S3', state: 'closed' },
+          { id: 4, name: 'S4', state: 'closed' },
+        ],
+      },
+      { startAt: 4, maxResults: 2, isLast: true, values: [{ id: 5, name: 'S5', state: 'closed' }] },
+    ];
+    let calls = 0;
+    const fetchImpl = vi.fn(async () => agileJson(pages[calls++] ?? pages[2]));
+    const client = createJiraClient({ ...baseOptions, fetchImpl, sleep: noSleep });
+
+    const closed = await client.listBoardSprints(boardId, 'closed', 3);
+
+    expect(closed.map((sprint) => (sprint as { id: number }).id)).toEqual([1, 2, 3]);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
+  it('collects every issue in a sprint across pages', async () => {
+    const urls: string[] = [];
+    const fetchImpl = vi.fn(async (input: string | URL | Request) => {
+      urls.push(String(input));
+      const startAt = Number(new URL(String(input)).searchParams.get('startAt'));
+      return startAt === 0
+        ? agileJson({
+            startAt: 0,
+            maxResults: 2,
+            total: 3,
+            issues: [syntheticIssue('SYN-A'), syntheticIssue('SYN-B')],
+          })
+        : agileJson({ startAt: 2, maxResults: 2, total: 3, issues: [syntheticIssue('SYN-C')] });
+    });
+    const client = createJiraClient({ ...baseOptions, fetchImpl, sleep: noSleep });
+
+    const issues = await client.sprintIssues(boardId, 7);
+
+    expect(issues).toHaveLength(3);
+    expect(urls[0]).toContain('/rest/agile/1.0/board/101/sprint/7/issue');
+  });
+
+  it('does not retry an Agile authentication failure', async () => {
+    const fetchImpl = vi.fn(async () => new Response('no', { status: 401 }));
+    const client = createJiraClient({ ...baseOptions, fetchImpl, sleep: noSleep });
+    await expect(client.listBoardSprints(boardId, 'active', 1)).rejects.toMatchObject({
+      kind: 'authentication',
+    });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 });
 

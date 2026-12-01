@@ -1,22 +1,11 @@
 import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
-import { JobFailureError, type JobWork } from '../../backend/src/jobs/processor.js';
+import { sprintCollectionWork } from '../../backend/src/jobs/sprint-work.js';
 import { createWorkerLoop } from './loop.js';
 
 const port = Number(process.env.HEALTH_PORT ?? '3001');
 const pollMs = Number(process.env.WORKER_POLL_MS ?? '5000');
-
-// Report generation is not built yet (F5/TEST-01). Until it is, every job fails permanently, so no
-// run can be marked succeeded without real output.
-const notYetImplemented: JobWork = {
-  execute: async () => {
-    throw new JobFailureError(
-      'REPORT_GENERATION_NOT_IMPLEMENTED',
-      'Report generation is not implemented',
-    );
-  },
-};
 
 const pool = new Pool({
   host: process.env.DB_HOST ?? 'localhost',
@@ -26,9 +15,11 @@ const pool = new Pool({
   password: process.env.DB_PASSWORD,
 });
 
+// Each job collects sprint data. A run is never marked succeeded on sprint data alone (see
+// sprint-work.ts), so the full report remains incomplete until F5/TEST-01 is built.
 const loop = createWorkerLoop({
   pool,
-  work: notYetImplemented,
+  work: sprintCollectionWork(pool, () => new Date()),
   workerId: `worker-${randomUUID()}`,
   pollMs,
 });

@@ -129,7 +129,10 @@ export interface NormalizationResult {
   rejected: { index: number; reason: string }[];
 }
 
-type Mappings = Pick<ApplicationConfiguration['jira'], 'issueTypes' | 'priorityMap' | 'statusMap'>;
+export type Mappings = Pick<
+  ApplicationConfiguration['jira'],
+  'issueTypes' | 'priorityMap' | 'statusMap'
+>;
 
 const categoryFor = (issueTypeName: string, mappings: Mappings): IssueCategory => {
   const groups: [IssueCategory, readonly string[]][] = [
