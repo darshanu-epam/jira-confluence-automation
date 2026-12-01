@@ -15,6 +15,9 @@ const unusedRunService = {
   regenerate: async () => {
     throw new Error('run service should not be called in validation tests');
   },
+  metrics: async () => {
+    throw new Error('run service should not be called in validation tests');
+  },
 };
 
 const app = createApp({

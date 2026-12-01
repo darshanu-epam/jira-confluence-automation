@@ -3,6 +3,56 @@ import { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { computeReportingWindow } from '../runs/reporting-window.js';
 import { applyMigrations, loadMigrations } from './database.js';
+import { createConfigurationRevision } from './configuration-repository.js';
+import { applicationConfigurationSchema } from '@jira-confluence-automation/shared';
+
+const validConfiguration = applicationConfigurationSchema.parse({
+  schemaVersion: 1,
+  jira: {
+    siteUrl: 'https://example.atlassian.net',
+    accountIdentifier: 'SYN-ACCOUNT',
+    projectKey: 'SYN',
+    boardId: 101,
+    productionMarker: 'Production',
+    fieldIds: {
+      priority: 'priority',
+      status: 'status',
+      storyPoints: 'customfield_1',
+      assignee: 'assignee',
+      sprint: 'customfield_2',
+    },
+    issueTypes: {
+      incident: ['Incident'],
+      problem: ['Problem'],
+      serviceRequest: ['Service Request'],
+      bug: ['Bug'],
+      plannedWork: ['Story'],
+    },
+    priorityMap: { Highest: 'P1', High: 'P2', Medium: 'P3', Low: 'P4' },
+    statusMap: { 'To Do': 'todo', 'In Progress': 'inProgress', Done: 'done' },
+  },
+  reporting: {
+    timeZone: 'Asia/Kolkata',
+    slaTargets: {
+      responseMinutes: { P1: 60, P2: 240, P3: 480, P4: 960 },
+      resolutionMinutes: { P1: 480, P2: 960, P3: 2880, P4: 5760 },
+    },
+    businessHours: { startHour: 9, endHour: 18, workingDays: [1, 2, 3, 4, 5] },
+    ragThresholds: {
+      slaGreenPercent: 95,
+      slaAmberPercent: 90,
+      sprintGreenDeviation: -10,
+      sprintAmberDeviation: -20,
+      raidGreenMax: 0,
+      raidAmberMax: 2,
+    },
+  },
+  confluence: { raidPageId: 'SYN-PAGE', columnMappings: { type: 'Type' } },
+  workload: { retentionDays: 90 },
+  retention: { reportDataMonths: 12, encryptedBackupDays: 30 },
+  artifacts: { formats: ['powerpoint', 'metrics'], storageKeyPolicy: 'dated-relative' },
+  operationalNotes: [],
+});
 import {
   IdempotencyConflictError,
   InvalidCursorError,
@@ -18,8 +68,12 @@ const databaseUrl = process.env.TEST_DATABASE_URL;
 const describeWithDatabase = databaseUrl ? describe : describe.skip;
 
 const window = computeReportingWindow(new Date('2026-11-27T12:00:00+05:30'));
-// Each run needs a configuration snapshot; this fixture stands in for an active revision.
-const snapshot = { configRevisionId: '1', schemaVersion: 1, configuration: { schemaVersion: 1 } };
+// Each run needs a snapshot of a real active revision; beforeEach creates one and sets this.
+let snapshot: { configRevisionId: string; schemaVersion: number; configuration: unknown } = {
+  configRevisionId: '',
+  schemaVersion: 1,
+  configuration: {},
+};
 const principal = 'manager';
 const endpoint = 'report-runs:create' as const;
 
@@ -37,8 +91,14 @@ describeWithDatabase('run repository (PostgreSQL)', () => {
   beforeEach(async () => {
     // Children first: durable_jobs and commentary reference report_runs.
     await pool.query(
-      'TRUNCATE durable_jobs, report_config_snapshots, report_metrics, report_commentary_revisions, report_artifacts, report_runs CASCADE',
+      'TRUNCATE durable_jobs, report_config_snapshots, report_metrics, report_commentary_revisions, report_artifacts, report_runs, app_configuration_revisions CASCADE',
     );
+    const revision = await createConfigurationRevision(pool, validConfiguration);
+    snapshot = {
+      configRevisionId: revision.id,
+      schemaVersion: revision.schemaVersion,
+      configuration: revision.configuration,
+    };
   });
 
   afterAll(async () => {

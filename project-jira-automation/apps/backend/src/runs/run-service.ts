@@ -102,6 +102,31 @@ export const createRunService = (pool: Pool): RunService => ({
     return { run: toView(run), replayed: false };
   },
 
+  // Metrics need collected Jira data stored per run, which the worker (F7-01) produces. Until a
+  // run has collected source data, every value is unavailable with a reason; nothing is zero.
+  async metrics(runId) {
+    const run = await getRun(pool, runId);
+    const notCollected = {
+      status: 'unavailable',
+      reason: 'source data has not been collected for this run',
+    };
+    return {
+      runId: run.id,
+      dataAvailability: {
+        jira: 'unavailable',
+        confluence: 'unavailable',
+        activeSprint: 'unavailable',
+      },
+      currentWindow: {
+        start: run.periodStart.toISOString(),
+        end: run.periodEnd.toISOString(),
+        incidents: notCollected,
+      },
+      previousWindow: null,
+      provenance: [],
+    };
+  },
+
   async list(limit, cursor) {
     const page = await listRuns(pool, limit, cursor);
     return { items: page.items.map(toView), nextCursor: page.nextCursor };

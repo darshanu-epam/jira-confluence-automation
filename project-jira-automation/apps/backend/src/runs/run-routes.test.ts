@@ -4,6 +4,56 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../app.js';
 import { applyMigrations, loadMigrations } from '../storage/database.js';
+import { createConfigurationRevision } from '../storage/configuration-repository.js';
+import { applicationConfigurationSchema } from '@jira-confluence-automation/shared';
+
+const routeConfiguration = applicationConfigurationSchema.parse({
+  schemaVersion: 1,
+  jira: {
+    siteUrl: 'https://example.atlassian.net',
+    accountIdentifier: 'SYN-ACCOUNT',
+    projectKey: 'SYN',
+    boardId: 101,
+    productionMarker: 'Production',
+    fieldIds: {
+      priority: 'priority',
+      status: 'status',
+      storyPoints: 'customfield_1',
+      assignee: 'assignee',
+      sprint: 'customfield_2',
+    },
+    issueTypes: {
+      incident: ['Incident'],
+      problem: ['Problem'],
+      serviceRequest: ['Service Request'],
+      bug: ['Bug'],
+      plannedWork: ['Story'],
+    },
+    priorityMap: { Highest: 'P1', High: 'P2', Medium: 'P3', Low: 'P4' },
+    statusMap: { 'To Do': 'todo', 'In Progress': 'inProgress', Done: 'done' },
+  },
+  reporting: {
+    timeZone: 'Asia/Kolkata',
+    slaTargets: {
+      responseMinutes: { P1: 60, P2: 240, P3: 480, P4: 960 },
+      resolutionMinutes: { P1: 480, P2: 960, P3: 2880, P4: 5760 },
+    },
+    businessHours: { startHour: 9, endHour: 18, workingDays: [1, 2, 3, 4, 5] },
+    ragThresholds: {
+      slaGreenPercent: 95,
+      slaAmberPercent: 90,
+      sprintGreenDeviation: -10,
+      sprintAmberDeviation: -20,
+      raidGreenMax: 0,
+      raidAmberMax: 2,
+    },
+  },
+  confluence: { raidPageId: 'SYN-PAGE', columnMappings: { type: 'Type' } },
+  workload: { retentionDays: 90 },
+  retention: { reportDataMonths: 12, encryptedBackupDays: 30 },
+  artifacts: { formats: ['powerpoint', 'metrics'], storageKeyPolicy: 'dated-relative' },
+  operationalNotes: [],
+});
 import { createRunService } from './run-service.js';
 
 // Runs only against a disposable PostgreSQL instance; set TEST_DATABASE_URL to enable.
@@ -32,8 +82,10 @@ describeWithDatabase('run routes (PostgreSQL)', () => {
 
   beforeEach(async () => {
     await pool.query(
-      'TRUNCATE durable_jobs, report_config_snapshots, report_metrics, report_commentary_revisions, report_artifacts, report_runs CASCADE',
+      'TRUNCATE durable_jobs, report_config_snapshots, report_metrics, report_commentary_revisions, report_artifacts, report_runs, app_configuration_revisions CASCADE',
     );
+    // Run creation fails closed without an active configuration, so each test starts with one.
+    await createConfigurationRevision(pool, routeConfiguration);
   });
 
   afterAll(async () => {
@@ -116,6 +168,27 @@ describeWithDatabase('run routes (PostgreSQL)', () => {
     expect(second.body.nextCursor).toBeNull();
     const ids = [...first.body.items, ...second.body.items].map((run: { id: string }) => run.id);
     expect(new Set(ids).size).toBe(3);
+  });
+
+  it('returns unavailable metrics with a reason, never zero, until source data is collected', async () => {
+    const created = await create(key('m'), { sourceMode: 'mock' });
+    const response = await request(app)
+      .get(`/api/v1/report-runs/${created.body.id}/metrics`)
+      .set('Origin', origin);
+    expect(response.status).toBe(200);
+    expect(response.body.dataAvailability.jira).toBe('unavailable');
+    expect(response.body.currentWindow.incidents).toEqual({
+      status: 'unavailable',
+      reason: 'source data has not been collected for this run',
+    });
+    expect(JSON.stringify(response.body)).not.toMatch(/"value":\s*0/);
+  });
+
+  it('returns 404 for metrics of an unknown run', async () => {
+    const response = await request(app).get(
+      '/api/v1/report-runs/00000000-0000-4000-8000-000000000000/metrics',
+    );
+    expect(response.status).toBe(404);
   });
 
   it('rejects limits above 100 and malformed cursors', async () => {

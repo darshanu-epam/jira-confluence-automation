@@ -61,6 +61,7 @@ export interface RunService {
     cursor: string | undefined,
   ): Promise<{ items: RunView[]; nextCursor: string | null }>;
   get(runId: string): Promise<RunView>;
+  metrics(runId: string): Promise<unknown>;
   regenerate(input: {
     parentRunId: string;
     sourceMode: 'live' | 'mock' | undefined;
@@ -146,6 +147,15 @@ const registerRunRoutes = (apiRouter: Router, runs: RunService | undefined): voi
     }
   });
 
+  apiRouter.get('/report-runs/:runId/metrics', async (request, response, next) => {
+    try {
+      const runId = parseParam(reportRunIdSchema, request.params.runId ?? '', 'run');
+      response.status(200).json(await runs.metrics(runId));
+    } catch (error) {
+      next(error);
+    }
+  });
+
   apiRouter.post('/report-runs/:runId/regenerate', async (request, response, next) => {
     try {
       const parentRunId = parseParam(reportRunIdSchema, request.params.runId ?? '', 'run');
@@ -194,11 +204,6 @@ const registerUnimplementedRoutes = (apiRouter: Router): void => {
   });
 
   apiRouter.post('/report-runs/:runId/approve', (request, response) => {
-    parseParam(reportRunIdSchema, request.params.runId ?? '', 'run');
-    notImplemented(response);
-  });
-
-  apiRouter.get('/report-runs/:runId/metrics', (request, response) => {
     parseParam(reportRunIdSchema, request.params.runId ?? '', 'run');
     notImplemented(response);
   });

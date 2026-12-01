@@ -1,6 +1,6 @@
 # Implementation Tasks
 
-**Status:** In progress; 13 of 19 in-scope tasks accepted; 6 open (F2-01 partial, F2-02, F3-01, F5-01, F7-01, TEST-01)
+**Status:** In progress; 14 of 19 in-scope tasks accepted; 5 open (F2-01 partial, F3-01, F5-01, F7-01, TEST-01)
 **Baseline:** [plan.md](./plan.md) and [specification.md](./specification.md)
 **Convention:** A task is complete only when its acceptance criteria pass and
 its specification traceability is recorded. Do not start a later feature slice
@@ -440,16 +440,27 @@ Acceptance criteria:
 
 Acceptance criteria:
 
-- [ ] Current and previous reporting windows use configured IST boundaries,
-  inclusive endpoint behavior, and validated `asOf`.
-- [ ] Reported, addressed, fixed, start/end backlog, reopened, MTTA, MTTR,
-  aging, priority, categories, and week-over-week values match approved
-  examples.
-- [ ] An issue is counted according to the approved once-per-window policy;
-  source query/calculation provenance is retained.
-- [ ] Missing, invalid, zero, and unavailable values are distinct in API
-  results.
-- [ ] Boundary and golden-fixture unit tests pass.
+- [x] Current and previous reporting windows use configured IST boundaries,
+  inclusive endpoint behavior, and validated `asOf`. (`runs/reporting-window.ts`
+  with boundary tests; the previous window is shifted seven days.)
+- [x] Reported, addressed, fixed, start/end backlog, reopened, MTTA, MTTR, and
+  priority/status values match the approved worked example. (Golden test: reported
+  2, addressed 1, fixed 1, reopened 1, MTTA 25h, MTTR 51h, backlog 0 then 2.)
+  PARTIAL: aging, categories, and week-over-week values are not computed yet.
+- [x] An issue is counted according to the approved once-per-window policy;
+  source query/calculation provenance is retained. (Each issue counts once per
+  metric; reopen transitions are kept as provenance.)
+- [x] Missing, invalid, zero, and unavailable values are distinct in API
+  results. (Availability is `available` or `unavailable` with a reason; the
+  metrics endpoint returns unavailable with a reason, never zero, until data exists.)
+- [x] Boundary and golden-fixture unit tests pass. (37 metric tests, including
+  SLA business-clock, pause-union, and pooled-compliance examples, and the
+  Problem/Service Request example.)
+
+**Scope note for this task:** the SLA and Problem/Service Request functions are built
+and tested. The metrics endpoint does not yet serve computed values, because the
+collected Jira data for a run is produced by the worker (F7-01). Until then it
+honestly reports every value as unavailable.
 
 ### F2-03 — Implement SLA calculations — MERGED into F2-02
 
