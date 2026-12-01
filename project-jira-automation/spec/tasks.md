@@ -1,6 +1,6 @@
 # Implementation Tasks
 
-**Status:** In progress; 15 of 19 in-scope tasks accepted; PowerPoint deck work (F5-01 deck criteria, F5-02) marked out of scope; open: F3-01 (partial), F5-01 (partial: model/narrative done, artifact wiring open), F7-01, TEST-01
+**Status:** In progress; 15 of 19 in-scope tasks accepted; PowerPoint deck work (F5-01 deck criteria, F5-02) marked out of scope; open: F3-01 (partial), F5-01 (partial: model/narrative done, artifact wiring open), F7-01 (partial: scheduled/manual shared path open), TEST-01
 **Baseline:** [plan.md](./plan.md) and [specification.md](./specification.md)
 **Convention:** A task is complete only when its acceptance criteria pass and
 its specification traceability is recorded. Do not start a later feature slice
@@ -702,12 +702,19 @@ Acceptance criteria:
 
 Acceptance criteria:
 
-- [ ] Worker consumes durable queued jobs using leases/heartbeats and records
-  safe attempt state and terminal failure.
-- [ ] Retry policy is bounded, uses backoff, and distinguishes retryable from
-  permanent failures.
-- [ ] Manual and scheduled jobs call the same application/domain services.
-- [ ] Worker restart recovers abandoned work without duplicating a report.
+- [x] Worker consumes durable queued jobs using leases/heartbeats and records
+  safe attempt state and terminal failure. (`backend/src/jobs/queue.ts` and `processor.ts`;
+  live check: a queued job was claimed, attempted, and failed permanently; the worker
+  writes fixed failure codes only. Report generation itself is not built, so every job
+  currently fails with `REPORT_GENERATION_NOT_IMPLEMENTED`; no run can succeed without output.)
+- [x] Retry policy is bounded, uses backoff, and distinguishes retryable from
+  permanent failures. (`jobs/retry-policy.ts`: max 3 attempts, exponential backoff capped at 5 minutes;
+  rate limits, server errors, timeouts and network faults retry; auth and unknown codes do not.)
+- [ ] Manual and scheduled jobs call the same application/domain services. PARTIAL: the worker
+  runs one processing path, but manual creation still enqueues through the API's own insert and
+  no scheduled trigger exists. The scheduler is F7-02 (out of scope), so this criterion stays open.
+- [x] Worker restart recovers abandoned work without duplicating a report. (Tested: an expired lease is
+  requeued and reclaimed under the same run ID with one run row. Not tested by killing a live worker mid-job.)
 
 ### F7-02 — Implement Task Scheduler launcher and catch-up — OUT OF SCOPE (prototype)
 
