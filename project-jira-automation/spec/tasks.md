@@ -1,6 +1,6 @@
 # Implementation Tasks
 
-**Status:** In progress; 14 of 19 in-scope tasks accepted; PowerPoint deck work (F5-01 deck criteria, F5-02) marked out of scope; open: F2-01 (partial), F3-01 (partial), F5-01 (partial: model/narrative done, artifact wiring open), F7-01, TEST-01
+**Status:** In progress; 15 of 19 in-scope tasks accepted; PowerPoint deck work (F5-01 deck criteria, F5-02) marked out of scope; open: F3-01 (partial), F5-01 (partial: model/narrative done, artifact wiring open), F7-01, TEST-01
 **Baseline:** [plan.md](./plan.md) and [specification.md](./specification.md)
 **Convention:** A task is complete only when its acceptance criteria pass and
 its specification traceability is recorded. Do not start a later feature slice
@@ -416,10 +416,12 @@ Acceptance criteria:
   (`integrations/jira/client.ts`: explicit `fields`, `startAt` paging, 5s connect
   and 30s response timeouts, 3 attempts for 429/5xx/network with jittered backoff,
   `Retry-After` capped at 30s. 401/403/malformed responses are never retried.)
-- [ ] External payloads are validated and normalized into typed issue,
-  transition, sprint, and assignee records. PARTIAL: issue, status transition,
-  and assignee records are normalized and validated. Sprint records are not yet
-  normalized because the client does not request sprint data; that belongs to F3-01.
+- [x] External payloads are validated and normalized into typed issue,
+  transition, sprint, and assignee records. (`integrations/jira/normalize.ts`:
+  sprint membership and changelog changes are validated; invalid sprint shapes
+  yield unknown membership, never empty; unreadable changelog values yield
+  unavailable history. Covered by five sprint tests in `jira.test.ts`. Requesting
+  the sprint data from live collection belongs to F3-01.)
 - [x] Production marker, priority, status, issue-type, and story-point mappings
   are loaded from database configuration. (Issue-type groups, priority map, and
   status map are required configuration fields. The story-point field ID was

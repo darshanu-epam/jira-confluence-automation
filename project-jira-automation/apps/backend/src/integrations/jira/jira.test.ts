@@ -227,3 +227,67 @@ describe('Jira normalization', () => {
     expect(JSON.stringify(result.rejected)).not.toContain('SYN-7');
   });
 });
+
+describe('Jira normalization: sprint records', () => {
+  const fieldIds = { sprint: 'customfield_10020', storyPoints: 'customfield_10016' };
+  const sprintPayload = (sprint: unknown, changelog?: unknown) => {
+    const issue = syntheticIssue('SYN-S1', { changelog });
+    (issue.fields as Record<string, unknown>)[fieldIds.sprint] = sprint;
+    return issue;
+  };
+
+  it('normalizes valid sprint membership into typed records', () => {
+    const sprint = [{ id: 7, name: 'Sprint 7', state: 'active' }];
+    const result = normalizeIssues([sprintPayload(sprint)], mappings, fieldIds);
+    expect(result.issues[0]?.sprints).toEqual([{ id: 7, name: 'Sprint 7', state: 'active' }]);
+  });
+
+  it('treats an absent sprint field as no membership, not as unknown', () => {
+    const result = normalizeIssues([sprintPayload(null)], mappings, fieldIds);
+    expect(result.issues[0]?.sprints).toEqual([]);
+  });
+
+  it('marks membership unknown when the sprint field has an invalid shape', () => {
+    const result = normalizeIssues(
+      [sprintPayload([{ id: 'seven', name: 'Sprint 7', state: 'active' }])],
+      mappings,
+      fieldIds,
+    );
+    expect(result.issues[0]?.sprints).toBeNull();
+  });
+
+  it('derives added and removed sprint IDs from the changelog', () => {
+    const changelog = {
+      total: 1,
+      histories: [
+        {
+          created: '2026-11-24T09:00:00+05:30',
+          items: [{ field: fieldIds.sprint, fromString: '7', toString: '7,8' }],
+        },
+        {
+          created: '2026-11-25T09:00:00+05:30',
+          items: [{ field: fieldIds.sprint, fromString: '7,8', toString: '8' }],
+        },
+      ],
+    };
+    const result = normalizeIssues([sprintPayload([], changelog)], mappings, fieldIds);
+    expect(result.issues[0]?.sprintChanges).toEqual([
+      { at: '2026-11-24T09:00:00+05:30', addedSprintIds: [8], removedSprintIds: [] },
+      { at: '2026-11-25T09:00:00+05:30', addedSprintIds: [], removedSprintIds: [7] },
+    ]);
+  });
+
+  it('reports sprint history as unavailable when a changelog value cannot be read', () => {
+    const changelog = {
+      total: 1,
+      histories: [
+        {
+          created: '2026-11-24T09:00:00+05:30',
+          items: [{ field: fieldIds.sprint, fromString: 'not-an-id', toString: '7' }],
+        },
+      ],
+    };
+    const result = normalizeIssues([sprintPayload([], changelog)], mappings, fieldIds);
+    expect(result.issues[0]?.sprintChanges).toBeNull();
+  });
+});
