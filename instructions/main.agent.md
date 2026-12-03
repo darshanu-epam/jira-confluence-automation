@@ -41,3 +41,7 @@ Each entry below is an instruction file with a one-line description. Optional su
   + Keywords: sprint metrics, sprint progress, completion, expected, pace, ahead, behind, on track, planned, added mid-sprint, blocked items
   + Target: `tools/calculate-sprint-metrics.py`
   + Exceptions: not for incident counts (use `calculate-incident-metrics.agent.md`), past sprints or velocity; needs a board ID or `--mock`.
+- [`./instructions/github-issue-show-failure-reason.agent.md`](./github-issue-show-failure-reason.agent.md) — resolve the issue that shows the failure reason for failed report runs in the run list.
+  + Keywords: failure reason, failed run, run list, failure code, BUG-002, show failure reason
+  + Target: `project-jira-automation/apps/backend/src/jobs/**`, `project-jira-automation/apps/frontend/src/features/report/**`
+  + Exceptions: not for the default `MOCK_REPORT` config (BUG-001) or the artifacts column (BUG-003).
